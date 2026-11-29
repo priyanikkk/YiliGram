@@ -90,7 +90,17 @@ public class YiliFeaturesActivity extends UniversalFragment {
 
         items.add(UItem.asHeader(getString(R.string.YiliFeaturesProfiles)));
         check(items, 1, YiliConfig.SHOW_IDS, R.string.YiliShowIds);
+        check(items, 2, YiliConfig.HIDE_PHONE, R.string.YiliHidePhone);
         items.add(UItem.asShadow(getString(R.string.YiliShowIdsInfo)));
+
+        items.add(UItem.asHeader(getString(R.string.YiliFeaturesChats)));
+        check(items, 50, YiliConfig.DISABLE_NOFORWARDS, R.string.YiliDisableNoForwards);
+        check(items, 51, YiliConfig.HIDE_SPONSORED, R.string.YiliHideSponsored);
+        check(items, 52, YiliConfig.CONFIRM_CALLS, R.string.YiliConfirmCalls);
+        check(items, 53, YiliConfig.SHOW_SECONDS, R.string.YiliShowSeconds);
+        items.add(UItem.asButton(107, R.drawable.msg_video, getString(R.string.YiliVideoSeekStep),
+                org.telegram.messenger.LocaleController.formatString(R.string.YiliVideoSeekStepValue, YiliConfig.get(YiliConfig.VIDEO_SEEK_SECONDS))));
+        items.add(UItem.asShadow(getString(R.string.YiliFeaturesChatsInfo)));
 
         items.add(UItem.asHeader(getString(R.string.YiliFeaturesVoice)));
         check(items, 10, YiliConfig.VOICE_SKIP_SILENCE, R.string.YiliVoiceSkipSilence);
@@ -112,6 +122,21 @@ public class YiliFeaturesActivity extends UniversalFragment {
                     .setItems(names, (d, which) -> {
                         YiliConfig.set(YiliConfig.HAPTICS, values[which]);
                         com.yiligram.features.YiliHaptics.click(view);
+                        listView.adapter.update(true);
+                    })
+                    .show();
+            return;
+        }
+        if (item.id == 107) {
+            final int[] steps = {5, 10, 15, 30};
+            CharSequence[] names = new CharSequence[steps.length];
+            for (int i = 0; i < steps.length; i++) {
+                names[i] = org.telegram.messenger.LocaleController.formatString(R.string.YiliVideoSeekStepValue, steps[i]);
+            }
+            new org.telegram.ui.ActionBar.AlertDialog.Builder(getContext(), getResourceProvider())
+                    .setTitle(getString(R.string.YiliVideoSeekStep))
+                    .setItems(names, (d, which) -> {
+                        YiliConfig.set(YiliConfig.VIDEO_SEEK_SECONDS, steps[which]);
                         listView.adapter.update(true);
                     })
                     .show();

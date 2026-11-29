@@ -158,6 +158,18 @@ public final class YiliConfig {
     public static final Key<Boolean> VOICE_RESUME = new Key<>("voice.resume", Boolean.class, true);
     /** The speed button cycles 1x → 1.5x → 2x → 3x. */
     public static final Key<Boolean> VOICE_SPEED_3X = new Key<>("voice.speed3x", Boolean.class, true);
+    /** Allow copying and saving content from protected chats and channels. */
+    public static final Key<Boolean> DISABLE_NOFORWARDS = new Key<>("features.disableNoForwards", Boolean.class, false);
+    /** Hide sponsored messages in channels. */
+    public static final Key<Boolean> HIDE_SPONSORED = new Key<>("features.hideSponsored", Boolean.class, false);
+    /** Ask before starting a voice or video call. */
+    public static final Key<Boolean> CONFIRM_CALLS = new Key<>("features.confirmCalls", Boolean.class, false);
+    /** Hide own phone number in Settings and Profile. */
+    public static final Key<Boolean> HIDE_PHONE = new Key<>("features.hidePhone", Boolean.class, false);
+    /** Show seconds in message timestamps. */
+    public static final Key<Boolean> SHOW_SECONDS = new Key<>("features.showSeconds", Boolean.class, false);
+    /** Double-tap video seek step in seconds. */
+    public static final Key<Integer> VIDEO_SEEK_SECONDS = new Key<>("features.videoSeekSeconds", Integer.class, 10);
 
     public static final Key<Boolean> PLUGINS_ENABLED = new Key<>("plugins.enabled", Boolean.class, true);
     public static final Key<Boolean> PLUGINS_DEV_MODE = new Key<>("plugins.devMode", Boolean.class, false);

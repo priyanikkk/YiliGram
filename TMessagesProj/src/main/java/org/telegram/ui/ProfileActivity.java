@@ -11087,7 +11087,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
                 infoStartRow = rowCount;
-                if (!isBot && (hasPhone || !hasInfo)) {
+                if (!isBot && (hasPhone || !hasInfo) && !(user != null && user.self && com.yiligram.config.YiliConfig.get(com.yiligram.config.YiliConfig.HIDE_PHONE))) { // YILI
                     phoneRow = rowCount++;
                 }
                 if (userInfo != null && !TextUtils.isEmpty(userInfo.about)) {

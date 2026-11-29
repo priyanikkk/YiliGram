@@ -6672,6 +6672,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isChatNoForwards(TLRPC.Chat chat) {
+        if (com.yiligram.config.YiliConfig.get(com.yiligram.config.YiliConfig.DISABLE_NOFORWARDS)) { // YILI
+            return false;
+        }
         if (chat == null) {
             return false;
         }
@@ -6697,6 +6700,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isUserNoForwards(TLRPC.UserFull userFull) {
+        if (com.yiligram.config.YiliConfig.get(com.yiligram.config.YiliConfig.DISABLE_NOFORWARDS)) { // YILI
+            return false;
+        }
         if (userFull == null) {
             return false;
         }
@@ -24507,6 +24513,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isSponsoredDisabled() {
+        if (com.yiligram.config.YiliConfig.get(com.yiligram.config.YiliConfig.HIDE_SPONSORED)) { // YILI
+            return true;
+        }
         TLRPC.UserFull userFull = getUserFull(getUserConfig().getClientUserId());
         if (userFull == null) return false;
         return !userFull.sponsored_enabled;

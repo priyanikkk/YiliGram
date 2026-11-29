@@ -103,23 +103,37 @@ public class VoIPHelper {
 			return;
 		}
 
-		if (Build.VERSION.SDK_INT >= 23) {
-			int code;
-			ArrayList<String> permissions = new ArrayList<>();
-			if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-				permissions.add(Manifest.permission.RECORD_AUDIO);
-			}
-			if (videoCall && activity.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-				permissions.add(Manifest.permission.CAMERA);
-			}
-			if (permissions.isEmpty()) {
-				initiateCall(user, null, null, videoCall, canVideoCall, false, null, activity, null, accountInstance);
+		confirmCall(activity, org.telegram.messenger.UserObject.getUserName(user), videoCall, () -> { // YILI
+			if (Build.VERSION.SDK_INT >= 23) {
+				ArrayList<String> permissions = new ArrayList<>();
+				if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+					permissions.add(Manifest.permission.RECORD_AUDIO);
+				}
+				if (videoCall && activity.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+					permissions.add(Manifest.permission.CAMERA);
+				}
+				if (permissions.isEmpty()) {
+					initiateCall(user, null, null, videoCall, canVideoCall, false, null, activity, null, accountInstance);
+				} else {
+					activity.requestPermissions(permissions.toArray(new String[0]), videoCall ? 102 : 101);
+				}
 			} else {
-				activity.requestPermissions(permissions.toArray(new String[0]), videoCall ? 102 : 101);
+				initiateCall(user, null, null, videoCall, canVideoCall, false, null, activity, null, accountInstance);
 			}
-		} else {
-			initiateCall(user, null, null, videoCall, canVideoCall, false, null, activity, null, accountInstance);
+		});
+	}
+
+	private static void confirmCall(Activity activity, CharSequence name, boolean videoCall, Runnable proceed) { // YILI
+		if (activity == null || !com.yiligram.config.YiliConfig.get(com.yiligram.config.YiliConfig.CONFIRM_CALLS)) {
+			proceed.run();
+			return;
 		}
+		new AlertDialog.Builder(activity)
+				.setTitle(LocaleController.getString(R.string.YiliConfirmCallTitle))
+				.setMessage(LocaleController.formatString(videoCall ? R.string.YiliConfirmVideoCallText : R.string.YiliConfirmCallText, name != null ? name : ""))
+				.setPositiveButton(LocaleController.getString(R.string.Call), (d, w) -> proceed.run())
+				.setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+				.show();
 	}
 
 	public static void startCall(TLRPC.Chat chat, TLRPC.InputPeer peer, String hash, boolean createCall, Activity activity, BaseFragment fragment, AccountInstance accountInstance) {
@@ -150,7 +164,8 @@ public class VoIPHelper {
 			return;
 		}
 
-		initiateCall(null, chat, hash, false, false, createCall, checkJoiner, activity, fragment, accountInstance);
+		confirmCall(activity, chat != null ? chat.title : "", false, () -> // YILI
+				initiateCall(null, chat, hash, false, false, createCall, checkJoiner, activity, fragment, accountInstance));
 	}
 
 	private static void initiateCall(TLRPC.User user, TLRPC.Chat chat, String hash, boolean videoCall, boolean canVideoCall, boolean createCall, Boolean checkJoiner, final Activity activity, BaseFragment fragment, AccountInstance accountInstance) {

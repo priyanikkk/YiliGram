@@ -12718,10 +12718,14 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private boolean canSaveSelectedMessage(MessageObject messageObject) {
-        return !isPeerNoForwards() && !(messageObject.messageOwner != null && messageObject.messageOwner.noforwards) && !messageObject.isRoundOnce() && !messageObject.isVoiceOnce();
+        boolean msgNoForwards = !com.yiligram.config.YiliConfig.get(com.yiligram.config.YiliConfig.DISABLE_NOFORWARDS) && messageObject.messageOwner != null && messageObject.messageOwner.noforwards; // YILI
+        return !isPeerNoForwards() && !msgNoForwards && !messageObject.isRoundOnce() && !messageObject.isVoiceOnce();
     }
 
     private boolean hasSelectedNoforwardsMessage() {
+        if (com.yiligram.config.YiliConfig.get(com.yiligram.config.YiliConfig.DISABLE_NOFORWARDS)) { // YILI
+            return false;
+        }
         try {
             for (int i = 0; i < selectedMessagesIds.length; ++i) {
                 for (int j = 0; j < selectedMessagesIds[i].size(); ++j) {
@@ -25806,7 +25810,7 @@ public class ChatActivity extends BaseFragment implements
     private Pattern sponsoredUrlPattern;
     private MessageObject botSponsoredMessage;
     private void addSponsoredMessages(boolean animated) {
-        if (sponsoredMessagesAdded || chatMode != 0 || !ChatObject.isChannel(currentChat) && !UserObject.isBot(currentUser) || !forwardEndReached[0] || getUserConfig().isPremium() && getMessagesController().isSponsoredDisabled() || isReport()) {
+        if (sponsoredMessagesAdded || chatMode != 0 || !ChatObject.isChannel(currentChat) && !UserObject.isBot(currentUser) || !forwardEndReached[0] || com.yiligram.config.YiliConfig.get(com.yiligram.config.YiliConfig.HIDE_SPONSORED) || getUserConfig().isPremium() && getMessagesController().isSponsoredDisabled() || isReport()) { // YILI
             return;
         }
         MessagesController.SponsoredMessagesInfo res = getMessagesController().getSponsoredMessages(dialog_id);

@@ -42,7 +42,21 @@ public class AppearancePreviewView extends View implements YiliTheme.Listener {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), Math.round(232 * dp));
+        int w = MeasureSpec.getSize(widthMeasureSpec);
+        float pad = 16 * dp;
+        float maxBubble = (w - 2 * pad) * 0.72f;
+        float h = 8 * dp + 20 * dp
+                + measureBubbleHeight(inText, maxBubble) + 10 * dp
+                + measureBubbleHeight(outText, maxBubble) + 14 * dp
+                + 48 * dp + 14 * dp + 8 * dp;
+        setMeasuredDimension(w, Math.max(Math.round(232 * dp), Math.round(h)));
+    }
+
+    private float measureBubbleHeight(String text, float maxWidth) {
+        float hp = 14 * dp, vp = 10 * dp;
+        int textWidth = Math.max(1, (int) Math.min(maxWidth - 2 * hp, textPaint.measureText(text) + 1));
+        StaticLayout layout = new StaticLayout(text, textPaint, textWidth, Layout.Alignment.ALIGN_NORMAL, 1f, 0f, false);
+        return layout.getHeight() + 2 * vp;
     }
 
     @Override

@@ -491,4 +491,16 @@
     <string name="YiliStyleInfo">Кольори та шрифти не змінюються. Будь-яке налаштування нижче можна змінити окремо.</string>
     <string name="YiliStyleCustom">Власний набір налаштувань. Виберіть стиль, щоб привести форми, бульбашки та анімації до нього.</string>
     <string name="YiliBubbleM3">Material 3</string>
+    <string name="YiliHidePhone">Приховати номер телефону</string>
+    <string name="YiliFeaturesChats">Чати та медіа</string>
+    <string name="YiliDisableNoForwards">Дозволити копіювання і збереження</string>
+    <string name="YiliHideSponsored">Приховувати рекламу в каналах</string>
+    <string name="YiliConfirmCalls">Підтверджувати дзвінки</string>
+    <string name="YiliConfirmCallTitle">Зателефонувати?</string>
+    <string name="YiliConfirmCallText">Зателефонувати %1$s?</string>
+    <string name="YiliConfirmVideoCallText">Почати відеодзвінок із %1$s?</string>
+    <string name="YiliShowSeconds">Показувати секунди в часі повідомлень</string>
+    <string name="YiliVideoSeekStep">Крок перемотування відео подвійним натисканням</string>
+    <string name="YiliVideoSeekStepValue">%1$d сек</string>
+    <string name="YiliFeaturesChatsInfo">Обхід заборони копіювання і збереження, приховування реклами, підтвердження дзвінків, секунди в часі та крок перемотування.</string>
 </resources>

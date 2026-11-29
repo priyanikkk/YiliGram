@@ -11962,4 +11962,16 @@ Plugins run with full access to your account. The file is checked against the re
     <string name="YiliStyleInfo">Colors and fonts stay as they are. Each setting below can still be changed on its own.</string>
     <string name="YiliStyleCustom">Your own mix of settings. Pick a style to reset shapes, bubbles and motion to it.</string>
     <string name="YiliBubbleM3">Material 3</string>
+    <string name="YiliHidePhone">Hide phone number</string>
+    <string name="YiliFeaturesChats">Chats and media</string>
+    <string name="YiliDisableNoForwards">Allow copying from protected chats</string>
+    <string name="YiliHideSponsored">Hide sponsored messages</string>
+    <string name="YiliConfirmCalls">Confirm before calling</string>
+    <string name="YiliConfirmCallTitle">Start call?</string>
+    <string name="YiliConfirmCallText">Call %1$s?</string>
+    <string name="YiliConfirmVideoCallText">Start a video call with %1$s?</string>
+    <string name="YiliShowSeconds">Show seconds in message time</string>
+    <string name="YiliVideoSeekStep">Double-tap video seek step</string>
+    <string name="YiliVideoSeekStepValue">%1$d sec</string>
+    <string name="YiliFeaturesChatsInfo">Bypass copy/save restrictions, hide channel ads, confirm calls and customize message timestamps or video seek.</string>
 </resources>

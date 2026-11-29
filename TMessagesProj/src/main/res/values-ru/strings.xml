@@ -550,4 +550,16 @@
     <string name="YiliStyleInfo">Цвета и шрифты не меняются. Любую настройку ниже можно поменять отдельно.</string>
     <string name="YiliStyleCustom">Свой набор настроек. Выберите стиль, чтобы привести формы, пузыри и анимации к нему.</string>
     <string name="YiliBubbleM3">Material 3</string>
+    <string name="YiliHidePhone">Скрыть номер телефона</string>
+    <string name="YiliFeaturesChats">Чаты и медиа</string>
+    <string name="YiliDisableNoForwards">Разрешить копирование и сохранение</string>
+    <string name="YiliHideSponsored">Скрывать рекламу в каналах</string>
+    <string name="YiliConfirmCalls">Подтверждать звонки</string>
+    <string name="YiliConfirmCallTitle">Позвонить?</string>
+    <string name="YiliConfirmCallText">Позвонить %1$s?</string>
+    <string name="YiliConfirmVideoCallText">Начать видеозвонок с %1$s?</string>
+    <string name="YiliShowSeconds">Показывать секунды во времени сообщений</string>
+    <string name="YiliVideoSeekStep">Шаг перемотки видео двойным тапом</string>
+    <string name="YiliVideoSeekStepValue">%1$d сек</string>
+    <string name="YiliFeaturesChatsInfo">Обход запрета копирования и сохранения, скрытие рекламы, подтверждение звонков, секунды во времени и шаг перемотки.</string>
 </resources>
