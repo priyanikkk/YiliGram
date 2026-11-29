@@ -19,7 +19,7 @@ add_library(yili_xz STATIC
         xz/xz_dec_lzma2.c
         xz/xz_dec_stream.c)
 target_compile_definitions(yili_xz PUBLIC XZ_USE_CRC64 XZ_DEC_ANY_CHECK)
-target_include_directories(yili_xz PUBLIC xz)
+target_include_directories(yili_xz PRIVATE xz)
 set_target_properties(yili_xz PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 add_library(yilihook SHARED

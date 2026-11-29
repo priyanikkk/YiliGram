@@ -12,7 +12,7 @@
 #include <vector>
 
 extern "C" {
-#include "xz.h"
+#include "xz/xz.h"
 }
 
 #define LOG_TAG "YiliHook"
