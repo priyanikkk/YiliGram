@@ -134,3 +134,5 @@ it uses its own `api_id`, does not use the name "Telegram" or the Telegram logo 
 name or logo, and tells users that it is an unofficial client built on the Telegram API.
 If you build and distribute your own version, you are responsible for complying with these
 terms, starting with obtaining your own `api_id`.
+
+жэээээээээээээээээээээээээээв больна ээээээээээээээээээээээээээээээээ нинада эжжжжжжжжжэээээээээээээээээ турист
