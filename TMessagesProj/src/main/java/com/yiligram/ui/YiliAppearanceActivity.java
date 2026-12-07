@@ -69,6 +69,7 @@ public class YiliAppearanceActivity extends UniversalFragment implements YiliCon
     private static final int ID_M3_CONTROLS = 19;
     private static final int ID_UPDATE_AUTO = 20;
     private static final int ID_UPDATE_CHECK = 21;
+    private static final int ID_WHATS_NEW = 1010;
     private static final int ID_TEXT_ANIMATION = 22;
     private static final int ID_ICON_PACK = 23;
     private static final int ID_ICON_IMPORT = 24;
@@ -284,6 +285,7 @@ public class YiliAppearanceActivity extends UniversalFragment implements YiliCon
         items.add(UItem.asHeader(getString(R.string.YiliUpdatesHeader)));
         items.add(UItem.asCheck(ID_UPDATE_AUTO, getString(R.string.YiliUpdateAuto)).setChecked(YiliConfig.get(YiliConfig.AUTO_UPDATE_CHECK)));
         items.add(UItem.asButton(ID_UPDATE_CHECK, R.drawable.msg_retry, getString(R.string.YiliUpdateCheck)));
+        items.add(UItem.asButton(ID_WHATS_NEW, R.drawable.msg_info, getString(R.string.YiliWhatsNew)));
         items.add(UItem.asShadow(formatString(R.string.YiliUpdateInfo, org.telegram.messenger.BuildConfig.YILI_RELEASES_URL)));
 
         // ---- Configuration
@@ -360,6 +362,11 @@ public class YiliAppearanceActivity extends UniversalFragment implements YiliCon
                 break;
             case ID_UPDATE_CHECK:
                 checkForUpdates();
+                break;
+            case ID_WHATS_NEW:
+                if (getParentActivity() != null) {
+                    YiliWhatsNew.show(getParentActivity());
+                }
                 break;
             case ID_M3_CONTROLS:
                 YiliConfig.set(YiliConfig.M3_CONTROLS, !YiliConfig.get(YiliConfig.M3_CONTROLS));

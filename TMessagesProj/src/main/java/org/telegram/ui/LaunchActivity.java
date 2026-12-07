@@ -1530,6 +1530,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 }
             }
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.passcodeDismissed, view);
+            AndroidUtilities.runOnUIThread(this::showYiliWhatsNew);
             try {
                 NotificationsController.getInstance(UserConfig.selectedAccount).showNotifications();
             } catch (Exception e) {
@@ -6136,6 +6137,14 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     }
 
     private boolean firstAppUpdateCheck = true;
+    private boolean showYiliWhatsNew() {
+        UserConfig user = UserConfig.getInstance(currentAccount);
+        return !isFinishing() && !isDestroyed() && !SharedConfig.isWaitingForPasscodeEnter
+                && user.isClientActivated() && user.unacceptedTermsOfService == null
+                && (SharedConfig.pendingAppUpdate == null || !SharedConfig.pendingAppUpdate.can_not_skip)
+                && com.yiligram.ui.YiliWhatsNew.showAfterUpgrade(this);
+    }
+
     public void checkAppUpdate(boolean force, Browser.Progress progress) {
         // YILI: GitHub Releases updates count as a custom update channel
         final boolean yiliUpdates = ApplicationLoader.applicationLoaderInstance.isCustomUpdate();
@@ -7299,7 +7308,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         } else if (SharedConfig.pendingAppUpdate != null && SharedConfig.pendingAppUpdate.can_not_skip) {
             showUpdateActivity(UserConfig.selectedAccount, SharedConfig.pendingAppUpdate, true);
         }
-        checkAppUpdate(false, null);
+        if (!showYiliWhatsNew()) {
+            checkAppUpdate(false, null);
+        }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             ApplicationLoader.canDrawOverlays = Settings.canDrawOverlays(this);

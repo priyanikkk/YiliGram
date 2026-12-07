@@ -31,6 +31,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,9 +80,11 @@ jobs:
           HAS_API: ${{ secrets.YILI_API_ID != '' }}
           HAS_KEYSTORE: ${{ secrets.YILI_KEYSTORE_BASE64 != '' }}
         run: |
-          # Signed release APKs only for v* tags when the release keystore secret exists; test tags
-          # (published with tools/release/publish.sh) and repositories without it build the debug APK.
-          if [[ "$GITHUB_REF" == refs/tags/v* && "$HAS_KEYSTORE" == "true" ]]; then
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            if [[ "$HAS_KEYSTORE" != "true" || "$HAS_API" != "true" ]]; then
+              echo "::error::Release tags require the official APK signing key and Telegram API credentials"
+              exit 1
+            fi
             echo "release=true" >> "$GITHUB_OUTPUT"
             echo "task=:TMessagesProj_App:assembleAfatRelease" >> "$GITHUB_OUTPUT"
             echo "abis=" >> "$GITHUB_OUTPUT"
@@ -126,9 +130,29 @@ jobs:
           path: TMessagesProj_App/build/outputs/apk/**/*.apk
           if-no-files-found: error
 
+      - uses: actions/upload-artifact@v4
+        if: steps.mode.outputs.release == 'true'
+        with:
+          name: YiliGram-release-apk
+          path: TMessagesProj_App/build/outputs/apk/afat/release/*.apk
+          if-no-files-found: error
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: YiliGram-release-apk
+          path: release
       - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: TMessagesProj_App/build/outputs/apk/afat/release/*.apk
+          files: release/*.apk
+          fail_on_unmatched_files: true
+          body_path: .github/release-notes.md
           generate_release_notes: true

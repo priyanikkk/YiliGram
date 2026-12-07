@@ -66,8 +66,8 @@ public final class YiliConfig {
     public static final Key<Boolean> DYNAMIC_COLOR = new Key<>("color.dynamic", Boolean.class, true);
     public static final Key<Integer> SEED_COLOR = new Key<>("color.seed", Integer.class, YiliTheme.DEFAULT_SEED);
     /** With dynamic color: take the scheme style from the system ("Wallpaper &amp; style"). */
-    public static final Key<Boolean> FOLLOW_SYSTEM_STYLE = new Key<>("color.followSystemStyle", Boolean.class, true);
-    public static final Key<SchemeVariant> SCHEME_VARIANT = new Key<>("color.variant", SchemeVariant.class, SchemeVariant.TONAL_SPOT);
+    public static final Key<Boolean> FOLLOW_SYSTEM_STYLE = new Key<>("color.followSystemStyle", Boolean.class, false);
+    public static final Key<SchemeVariant> SCHEME_VARIANT = new Key<>("color.variant", SchemeVariant.class, SchemeVariant.EXPRESSIVE);
     public static final Key<ContrastLevel> CONTRAST = new Key<>("color.contrast", ContrastLevel.class, ContrastLevel.STANDARD);
     public static final Key<Boolean> AMOLED = new Key<>("color.amoled", Boolean.class, false);
     public static final Key<ColorSpecVersion> COLOR_SPEC = new Key<>("color.spec", ColorSpecVersion.class, ColorSpecVersion.M3_EXPRESSIVE_2025);
@@ -78,19 +78,19 @@ public final class YiliConfig {
     public static final Key<Boolean> M3_CONTROLS = new Key<>("shape.m3Controls", Boolean.class, true);
     /** Avatar outline: a circle or an M3 Expressive shape. */
     public static final Key<com.yiligram.avatars.AvatarFrames.Frame> AVATAR_FRAME =
-            new Key<>("avatar.frame", com.yiligram.avatars.AvatarFrames.Frame.class, com.yiligram.avatars.AvatarFrames.Frame.CIRCLE);
+            new Key<>("avatar.frame", com.yiligram.avatars.AvatarFrames.Frame.class, com.yiligram.avatars.AvatarFrames.Frame.COOKIE_9);
     /** Chat wallpaper drawn from M3 shapes in the current scheme. */
     public static final Key<com.yiligram.wallpaper.YiliWallpaper.Style> M3_WALLPAPER =
-            new Key<>("wallpaper.m3", com.yiligram.wallpaper.YiliWallpaper.Style.class, com.yiligram.wallpaper.YiliWallpaper.Style.OFF);
+            new Key<>("wallpaper.m3", com.yiligram.wallpaper.YiliWallpaper.Style.class, com.yiligram.wallpaper.YiliWallpaper.Style.SHAPES);
     /** Avatars morph into their frame (profile opening, pressing a chat). */
     public static final Key<Boolean> SHAPE_MORPH = new Key<>("shape.morph", Boolean.class, true);
     /** Material 3 profile: tonal action buttons with large corners. */
     public static final Key<Boolean> M3_PROFILE = new Key<>("profile.m3", Boolean.class, true);
-    public static final Key<Boolean> BUBBLE_TAILS = new Key<>("shape.bubbleTails", Boolean.class, true);
+    public static final Key<Boolean> BUBBLE_TAILS = new Key<>("shape.bubbleTails", Boolean.class, false);
     /** Message bubble outline: Telegram's rounded bubble, a pill, or M3 with a sharp corner on the sender's side. */
     public enum BubbleShape { ROUNDED, PILL, M3 }
-    public static final Key<BubbleShape> BUBBLE_SHAPE = new Key<>("shape.bubble", BubbleShape.class, BubbleShape.ROUNDED);
-    public static final Key<Float> SHAPE_ROUNDNESS = new Key<>("shape.roundness", Float.class, 1f);
+    public static final Key<BubbleShape> BUBBLE_SHAPE = new Key<>("shape.bubble", BubbleShape.class, BubbleShape.M3);
+    public static final Key<Float> SHAPE_ROUNDNESS = new Key<>("shape.roundness", Float.class, 1.4f);
 
     // Type
     public static final Key<Float> FONT_SCALE = new Key<>("type.scale", Float.class, 1f);
@@ -98,7 +98,7 @@ public final class YiliConfig {
     /** UI font; applied at startup (YiliFonts). */
     /** Interface scale, 0.8–1.25 (restart). */
     public static final Key<Float> UI_SCALE = new Key<>("layout.scale", Float.class, 1f);
-    public static final Key<FontFamily> FONT_FAMILY = new Key<>("type.family", FontFamily.class, FontFamily.SYSTEM);
+    public static final Key<FontFamily> FONT_FAMILY = new Key<>("type.family", FontFamily.class, FontFamily.ROBOTO_FLEX);
 
     // Motion
     public static final Key<Boolean> ANIMATIONS = new Key<>("motion.enabled", Boolean.class, true);

@@ -21,6 +21,10 @@ import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import com.yiligram.design.YiliTheme;
+import com.yiligram.design.color.ColorRole;
+import com.yiligram.design.motion.YiliMotion;
+import com.yiligram.ui.YiliTopBar;
 import androidx.annotation.RawRes;
 import androidx.annotation.StringRes;
 import androidx.core.graphics.ColorUtils;
@@ -177,8 +181,16 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         if (selectedFactor > 0 && !skipDrawSelector) {
             final float alpha = AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
 
-            paintCounterBackground.setColor(Theme.multAlpha(colorSelected, 0.09f * alpha));
-            tmpRectF.set(0, 0, viewWidth, getHeight());
+            if (YiliTopBar.enabled()) {
+                final float centerX = viewWidth / 2f;
+                final float centerY = dpf2(16) + labelHiddenOffset;
+                final float halfWidth = Math.min(dpf2(32), centerX);
+                paintCounterBackground.setColor(Theme.multAlpha(YiliTheme.colors().get(ColorRole.SECONDARY_CONTAINER), alpha));
+                tmpRectF.set(centerX - halfWidth, centerY - dpf2(15), centerX + halfWidth, centerY + dpf2(15));
+            } else {
+                paintCounterBackground.setColor(Theme.multAlpha(colorSelected, 0.09f * alpha));
+                tmpRectF.set(0, 0, viewWidth, getHeight());
+            }
             final float r = Math.min(tmpRectF.width(), tmpRectF.height()) / 2f;
             final float s = lerp(0.6f, 1, selectedFactor) * MathUtils.clamp(attachScale, 0, 1);
             canvas.save();
@@ -254,10 +266,15 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     }
 
     public void setSelected(boolean selected, boolean animated) {
+        if (YiliTopBar.enabled()) {
+            animated &= YiliMotion.isEnabled()
+                    && (android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled());
+        }
         isSelectedAnimator.setValue(selected, animated);
         checkPlayAnimation(animated);
 
-        textView.setTypeface(selected ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold());
+        textView.setTypeface(selected && !YiliTopBar.enabled()
+                ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold());
     }
 
     public boolean isTabSelected() {
@@ -275,7 +292,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private boolean needUpdateBackupViewColor;
 
     private void applyColors() {
-        final int color = ColorUtils.blendARGB(colorDefault, colorSelected, isSelectedAnimator.getFloatValue());
+        final int activeIcon = YiliTopBar.enabled() ? YiliTheme.colors().get(ColorRole.ON_SECONDARY_CONTAINER) : colorSelected;
+        final int color = ColorUtils.blendARGB(colorDefault, activeIcon, isSelectedAnimator.getFloatValue());
         final int colorText = ColorUtils.blendARGB(colorDefault, colorSelectedText, isSelectedAnimator.getFloatValue());
 
         final PorterDuffColorFilter filter = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);

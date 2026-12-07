@@ -396,6 +396,9 @@
     <string name="YiliTextAnimation">Анимация текста</string>
     <string name="YiliTextAnimationInfo">Набранные буквы плавно появляются и встают на место</string>
     <string name="YiliPluginsShareLogs">Отправить логи плагинов</string>
+    <string name="YiliWhatsNew">Что нового</string>
+    <string name="YiliWhatsNewTitle">Что нового в YiliGram %1$s</string>
+    <string name="YiliWhatsNewNotes">• Material 3 Expressive по умолчанию, с динамическими цветами и шрифтом Roboto Flex.\n\n• В чатах появились новые формы сообщений, контуры аватаров и обои Material.\n\n• Верхние панели анимируются при прокрутке. У кнопки установки обновления новая форма.</string>
     <string name="YiliUpdateTitle">Обновление YiliGram</string>
     <string name="YiliUpdateVersion">Версия %1$s</string>
     <string name="YiliUpdatesHeader">Обновления</string>

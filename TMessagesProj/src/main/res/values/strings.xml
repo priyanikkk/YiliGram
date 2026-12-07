@@ -11810,6 +11810,9 @@ Plugins run with full access to your account. The file is checked against the re
     <string name="YiliTextAnimation">Text animation</string>
     <string name="YiliTextAnimationInfo">Typed letters fade in and rise into place</string>
     <string name="YiliPluginsShareLogs">Share plugin logs</string>
+    <string name="YiliWhatsNew">What’s new</string>
+    <string name="YiliWhatsNewTitle">What’s new in YiliGram %1$s</string>
+    <string name="YiliWhatsNewNotes">• Material 3 Expressive is the default, with dynamic colors and Roboto Flex.\n\n• Chats use new bubble shapes, avatar frames and a Material wallpaper by default.\n\n• App bars animate as you scroll. The update sheet has a rounded install button.</string>
     <string name="YiliUpdateTitle">YiliGram update</string>
     <string name="YiliUpdateVersion">Version %1$s</string>
     <string name="YiliUpdatesHeader">Updates</string>
