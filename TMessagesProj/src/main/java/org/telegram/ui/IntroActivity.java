@@ -538,7 +538,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         final int heroPadding = dp(compact ? 20 : 30);
 
         materialHero = new ImageView(context);
-        materialHero.setImageResource(R.drawable.yili_mark);
+        materialHero.setImageResource(R.mipmap.ic_launcher);
         materialHero.setScaleType(ImageView.ScaleType.FIT_CENTER);
         materialHero.setPadding(heroPadding, heroPadding, heroPadding, heroPadding);
         materialHero.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);

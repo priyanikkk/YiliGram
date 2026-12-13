@@ -21,8 +21,6 @@ import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
-import com.yiligram.design.YiliTheme;
-import com.yiligram.design.color.ColorRole;
 import com.yiligram.design.motion.YiliMotion;
 import com.yiligram.ui.YiliGlass;
 import androidx.annotation.RawRes;
@@ -309,7 +307,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     private void applyColors() {
         final int activeIcon = colorSelected;
-        final int inactive = navigationSymbol ? YiliTheme.colors().get(ColorRole.ON_SURFACE_VARIANT) : colorDefault;
+        final int inactive = colorDefault;
         final int activeLabel = navigationSymbol ? colorSelected : colorSelectedText;
         final int color = ColorUtils.blendARGB(inactive, activeIcon, isSelectedAnimator.getFloatValue());
         final int colorText = ColorUtils.blendARGB(inactive, activeLabel, isSelectedAnimator.getFloatValue());

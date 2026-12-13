@@ -568,36 +568,6 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
     public boolean useForceThreeLines;
     public boolean useSeparator;
-    private boolean materialGroup;
-    private float materialTopCorner;
-    private float materialBottomCorner;
-    private final Paint materialSurfacePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF materialSurfaceBounds = new RectF();
-    private final Path materialSurfacePath = new Path();
-    private final float[] materialSurfaceCorners = new float[8];
-
-    public void setMaterialGroup(boolean enabled, boolean first, boolean last) {
-        materialGroup = enabled;
-        materialTopCorner = dp(first ? 20 : 0);
-        materialBottomCorner = dp(last ? 20 : 0);
-        invalidate();
-    }
-
-    private void drawMaterialSurface(Canvas canvas) {
-        final com.yiligram.design.color.YiliColorScheme colors = com.yiligram.design.YiliTheme.colors();
-        final com.yiligram.design.color.ColorRole role = isSelected
-                ? com.yiligram.design.color.ColorRole.SECONDARY_CONTAINER
-                : unreadCount > 0 || getIsPinned()
-                    ? com.yiligram.design.color.ColorRole.SURFACE_CONTAINER_HIGH
-                    : com.yiligram.design.color.ColorRole.SURFACE_CONTAINER_LOW;
-        materialSurfacePaint.setColor(colors.get(role));
-        materialSurfaceBounds.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
-        java.util.Arrays.fill(materialSurfaceCorners, 0, 4, materialTopCorner);
-        java.util.Arrays.fill(materialSurfaceCorners, 4, 8, materialBottomCorner);
-        materialSurfacePath.rewind();
-        materialSurfacePath.addRoundRect(materialSurfaceBounds, materialSurfaceCorners, Path.Direction.CW);
-        canvas.drawPath(materialSurfacePath, materialSurfacePaint);
-    }
     public boolean fullSeparator;
     public boolean fullSeparator2;
 
@@ -4101,13 +4071,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             gtx += translationX;
         }
 
-        final boolean drawMaterialGroup = materialGroup && currentDialogFolderId == 0
-                && rightFragmentOpenedProgress == 0f && collapseOffset == 0;
-        if (drawMaterialGroup) {
-            drawMaterialSurface(canvas);
-        }
         float cornersRadius = dp(8) * cornerProgress;
-        if (isSelected && !drawMaterialGroup) {
+        if (isSelected) {
             rect.set(0, 0, getMeasuredWidth(), AndroidUtilities.lerp(getMeasuredHeight(), getCollapsedHeight(), rightFragmentOpenedProgress));
             rect.offset(0, -translateY + collapseOffset);
             canvas.drawRoundRect(rect, cornersRadius, cornersRadius, Theme.dialogs_tabletSeletedPaint);

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="AppName">YiliGram</string>
-    <string name="AppNameBeta">YiliGram Beta</string>
+    <string name="AppNameBeta">YiliGram</string>
     <string name="LanguageName">English</string>
     <string name="English">English</string>
     <string name="LanguageNameInEnglish">English</string>
@@ -11817,7 +11817,7 @@ Plugins run with full access to your account. The file is checked against the re
     <string name="YiliCategories">Categories</string>
     <string name="YiliLinks">Links</string>
     <string name="YiliGotIt">Got it</string>
-    <string name="YiliWhatsNewNotes">Compact chat list, circular avatars and colorful settings. Liquid Glass Pack is built in. Use the code button beside the paperclip to create or insert a reply template.</string>
+    <string name="YiliWhatsNewNotes">The cat icon is back. Chats now share one continuous list, with your name in the header. Updated dark colors, navigation and settings.</string>
     <string name="YiliUpdateInstall">Install</string>
     <string name="YiliUpdateDownload">Download update</string>
     <string name="YiliUpdateTitle">YiliGram update</string>

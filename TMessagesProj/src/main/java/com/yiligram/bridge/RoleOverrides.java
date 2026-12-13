@@ -143,6 +143,9 @@ final class RoleOverrides {
         r("actionBarActionModeDefaultTop", SURFACE_CONTAINER);
         r("actionBarActionModeDefaultIcon", ON_SURFACE);
         r("actionBarActionModeDefaultSelector", ON_SURFACE, PRESSED);
+        r("glass_tabSelected", PRIMARY);
+        r("glass_tabSelectedText", PRIMARY);
+        r("glass_tabUnselected", ON_SURFACE);
         r("actionBarTabActiveText", PRIMARY);
         r("actionBarTabUnactiveText", ON_SURFACE_VARIANT);
         r("actionBarTabLine", PRIMARY);
@@ -380,6 +383,37 @@ final class RoleOverrides {
             }
             overridden.put(key, true);
             int color = s.get(dark ? rule.dark : rule.light);
+            if (dark && s.spec.amoled && s.spec.seedArgb == 0xFF229BEF && rule.key != null) {
+                switch (rule.key) {
+                    case "windowBackgroundWhite":
+                    case "chats_pinnedOverlay":
+                    case "chat_messagePanelBackground":
+                    case "dialogBackground": color = 0xFF191919; break;
+                    case "windowBackgroundGray": color = 0xFF000000; break;
+                    case "chats_name":
+                    case "windowBackgroundWhiteBlackText":
+                    case "glass_tabUnselected":
+                    case "chats_actionIcon":
+                    case "chat_messageTextOut": color = 0xFFFFFFFF; break;
+                    case "chats_message":
+                    case "chats_message_threeLines":
+                    case "chats_date":
+                    case "actionBarTabUnactiveText": color = 0xFF979797; break;
+                    case "chats_actionBackground":
+                    case "glass_tabSelected":
+                    case "glass_tabSelectedText": color = 0xFF239DEF; break;
+                    case "chats_actionPressedBackground": color = 0xFF187DC3; break;
+                    case "actionBarTabActiveText":
+                    case "actionBarTabLine":
+                    case "windowBackgroundWhiteBlueText": color = 0xFF80C6FF; break;
+                    case "chat_inBubble": color = 0xFF202020; break;
+                    case "chat_outBubble": color = 0xFF4659C1; break;
+                    case "chat_outBubbleGradient": color = 0xFF5366D2; break;
+                    case "chat_messageLinkOut":
+                    case "chat_outSentCheck":
+                    case "chat_outSentCheckRead": color = 0xFFE0EEFF; break;
+                }
+            }
             if (rule.alpha < 1f) {
                 int a = Math.round(((color >>> 24) & 0xFF) * rule.alpha);
                 color = (a << 24) | (color & 0x00FFFFFF);

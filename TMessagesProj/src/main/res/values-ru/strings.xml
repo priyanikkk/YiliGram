@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="AppName">YiliGram</string>
-    <string name="AppNameBeta">YiliGram Beta</string>
+    <string name="AppNameBeta">YiliGram</string>
     <string name="LanguageName">Русский</string>
     <string name="English">Английский</string>
     <string name="LanguageNameInEnglish">Russian</string>
@@ -403,7 +403,7 @@
     <string name="YiliCategories">Категории</string>
     <string name="YiliLinks">Ссылки</string>
     <string name="YiliGotIt">Понял</string>
-    <string name="YiliWhatsNewNotes">Компактный список чатов, круглые аватары и цветные настройки. Набор Liquid Glass уже встроен. Кнопка со скобками рядом со скрепкой позволяет создать или вставить шаблон ответа.</string>
+    <string name="YiliWhatsNewNotes">Вернулась иконка с котом. Список чатов стал единым, без отдельных плашек. В шапке теперь ваше имя. Обновлены цвета тёмной темы, навигация и настройки.</string>
     <string name="YiliUpdateInstall">Установить</string>
     <string name="YiliUpdateDownload">Скачать обновление</string>
     <string name="YiliUpdateTitle">Обновление YiliGram</string>

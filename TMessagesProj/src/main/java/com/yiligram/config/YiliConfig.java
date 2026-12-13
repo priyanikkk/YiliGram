@@ -89,7 +89,7 @@ public final class YiliConfig {
     public static final Key<Boolean> BUBBLE_TAILS = new Key<>("shape.bubbleTails", Boolean.class, false);
     /** Message bubble outline: Telegram's rounded bubble, a pill, or M3 with a sharp corner on the sender's side. */
     public enum BubbleShape { ROUNDED, PILL, M3 }
-    public static final Key<BubbleShape> BUBBLE_SHAPE = new Key<>("shape.bubble", BubbleShape.class, BubbleShape.M3);
+    public static final Key<BubbleShape> BUBBLE_SHAPE = new Key<>("shape.bubble", BubbleShape.class, BubbleShape.ROUNDED);
     public static final Key<Float> SHAPE_ROUNDNESS = new Key<>("shape.roundness", Float.class, 1.4f);
 
     // Type

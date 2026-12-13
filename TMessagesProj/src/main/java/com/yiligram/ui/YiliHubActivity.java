@@ -45,7 +45,7 @@ public class YiliHubActivity extends UniversalFragment {
         header.setGravity(Gravity.CENTER);
         header.setPadding(0, dp(12), 0, dp(20));
         ImageView mark = new ImageView(getContext());
-        mark.setImageResource(R.drawable.yili_mark);
+        mark.setImageResource(R.mipmap.ic_launcher);
         header.addView(mark, dp(72), dp(72));
         TextView version = new TextView(getContext());
         version.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));

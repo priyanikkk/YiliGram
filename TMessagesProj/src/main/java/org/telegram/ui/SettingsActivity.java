@@ -324,7 +324,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, this::onLongClick);
         listView.setCaptureSectionsDecoratorAllowed(true);
         listView.adapter.setApplyBackground(false);
-        listView.setSections();
+        listView.setSections(dp(12), dp(21), false);
         listView.setSectionsDrawBackground(true);
         BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight);
         listView.setClipToPadding(false);
@@ -799,7 +799,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        items.add(SettingCell.Factory.of(1001, 0xFFFF6763, 0xFFDB283E, R.drawable.yili_plane, getString(R.string.YiliHub)));
+        items.add(SettingCell.Factory.of(1001, 0, 0, R.mipmap.ic_launcher, getString(R.string.YiliHub)));
         items.add(UItem.asShadow(null));
         items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount)));
         items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat)));
@@ -1327,6 +1327,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             titleView = new TextView(context);
             final int textUnit = material && !mini ? TypedValue.COMPLEX_UNIT_SP : TypedValue.COMPLEX_UNIT_DIP;
             titleView.setTextSize(textUnit, 16);
+            if (material) titleView.setTypeface(AndroidUtilities.bold());
             textLayout.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0));
 
             subtitleView = new TextView(context);
@@ -1335,13 +1336,19 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             valueView = new TextView(context);
             valueView.setTextSize(textUnit, 16);
-            final boolean stackValue = material && !mini;
+            final boolean stackValue = material && !mini && (context.getResources().getConfiguration().fontScale > 1.15f
+                    || context.getResources().getConfiguration().screenWidthDp < 360);
             if (stackValue) {
                 valueView.setTextSize(textUnit, 14);
                 valueView.setMaxLines(2);
                 valueView.setEllipsize(TextUtils.TruncateAt.END);
                 textLayout.addView(valueView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT,
                         LayoutHelper.WRAP_CONTENT, Gravity.START, 0, 4, 0, 0));
+            }
+            if (!stackValue && material) {
+                valueView.setMaxWidth(dp(104));
+                valueView.setSingleLine();
+                valueView.setEllipsize(TextUtils.TruncateAt.END);
             }
             final int iconSize = 28;
             final int iconGravity = Gravity.CENTER_VERTICAL;
@@ -1394,6 +1401,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             subtitleView.setTranslationX(icon == 0 ? dp(2) : 0);
 
             iconBackground.setColor(iconColorTop, iconColorBottom);
+            int glyph = dp(icon == R.mipmap.ic_launcher ? 28 : material ? 20 : 24);
+            iconView.getLayoutParams().width = iconView.getLayoutParams().height = glyph;
             iconView.setImageResource(icon);
             titleView.setText(title);
             subtitleView.setVisibility((twoLines = !TextUtils.isEmpty(subtitle)) ? View.VISIBLE : View.GONE);
@@ -1501,7 +1510,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     case 5:
                     case 1003: return R.drawable.yili_symbol_notifications;
                     case 6: return R.drawable.yili_symbol_storage;
-                    case 1001: return R.drawable.yili_plane;
+                    case 1001: return R.mipmap.ic_launcher;
                     default: return item.iconResId;
                 }
             }
