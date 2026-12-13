@@ -3592,6 +3592,9 @@ public class ChatActivity extends BaseFragment implements
                 }
 
                 final boolean isThemeLight = themeDelegate != null && !themeDelegate.isDark();
+                if (com.yiligram.ui.YiliGlass.hasRefraction()) {
+                    return Theme.multAlpha(getThemedColor(Theme.key_chat_messagePanelBackground), isThemeLight ? 0.78f : 0.81f);
+                }
                 if (isThemeLight) {
                     return ColorUtils.setAlphaComponent(super.getBackgroundColor(), 216);
                 }
@@ -4283,7 +4286,8 @@ public class ChatActivity extends BaseFragment implements
 
 
         otherIcon = new ComposeDrawable(
-            context.getResources().getDrawable(R.drawable.ic_ab_other).mutate(),
+            context.getResources().getDrawable(com.yiligram.ui.YiliTopBar.enabled()
+                    ? R.drawable.yili_symbol_more_vert : R.drawable.ic_ab_other).mutate(),
             context.getResources().getDrawable(R.drawable.mini_attach).mutate()
         );
         otherIcon.setIconTranslate(-dp(6), dp(6.66f));

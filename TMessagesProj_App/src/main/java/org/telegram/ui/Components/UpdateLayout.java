@@ -103,7 +103,7 @@ public class UpdateLayout extends IUpdateLayout {
             File file = ApplicationLoader.applicationLoaderInstance.getDownloadedUpdateFile();
             if (file != null && file.exists()) {
                 updateLayoutIcon.setIcon(MediaActionDrawable.ICON_UPDATE, true, animated);
-                setUpdateText(LocaleController.getString(R.string.AppUpdateNow), animated);
+                setUpdateText(LocaleController.getString(R.string.YiliUpdateInstall), animated);
             } else if (ApplicationLoader.applicationLoaderInstance.isDownloadingUpdate()) {
                 updateLayoutIcon.setIcon(MediaActionDrawable.ICON_CANCEL, true, animated);
                 updateLayoutIcon.setProgress(ApplicationLoader.applicationLoaderInstance.getDownloadingUpdateProgress(), true);

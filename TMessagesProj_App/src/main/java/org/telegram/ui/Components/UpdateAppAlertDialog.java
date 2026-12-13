@@ -298,7 +298,7 @@ public class UpdateAppAlertDialog extends BottomSheet {
         ButtonWithCounterView doneButton = new ButtonWithCounterView(context, null);
         final File file = ApplicationLoader.applicationLoaderInstance.getDownloadedUpdateFile();
         if (file != null) {
-            doneButton.setText(LocaleController.formatString(R.string.AppUpdateNow), false);
+            doneButton.setText(LocaleController.formatString(R.string.YiliUpdateInstall), false);
             doneButton.setOnClickListener(v -> {
                 if (file == null) return;
                 Activity activity = AndroidUtilities.findActivity(getContext());
@@ -307,7 +307,7 @@ public class UpdateAppAlertDialog extends BottomSheet {
                 dismiss();
             });
         } else {
-            doneButton.setText(LocaleController.formatString(R.string.AppUpdateDownloadNow), false);
+            doneButton.setText(LocaleController.formatString(R.string.YiliUpdateDownload), false);
             doneButton.setOnClickListener(v -> {
                 ApplicationLoader.applicationLoaderInstance.downloadUpdate();
                 dismiss();

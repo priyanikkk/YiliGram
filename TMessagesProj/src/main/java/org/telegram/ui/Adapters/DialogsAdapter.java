@@ -450,6 +450,18 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
         }
     }
 
+    private boolean isMaterialGroupNeighbor(ArrayList<ItemInternal> items, int position, int step) {
+        int neighborPosition = position + step;
+        if (neighborPosition < 0 || neighborPosition >= items.size()) {
+            return false;
+        }
+        ItemInternal item = items.get(position);
+        ItemInternal neighbor = items.get(neighborPosition);
+        return item.dialog != null && !item.isFolder
+                && neighbor.viewType == VIEW_TYPE_DIALOG && neighbor.dialog != null
+                && !neighbor.isFolder && item.pinned == neighbor.pinned;
+    }
+
     public Object getItem(int i) {
         if (i < 0 || i >= itemInternals.size()) {
             return null;
@@ -560,6 +572,7 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
         updateItemList();
         ArrayList<ItemInternal> newItems = new ArrayList<>(itemInternals);
         itemInternals = oldItems;
+        final boolean materialGroups = com.yiligram.ui.YiliTopBar.enabled();
 
         DiffUtil.Callback callback = new DiffUtil.Callback() {
             @Override
@@ -579,7 +592,12 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
 
             @Override
             public boolean areContentsTheSame(int oldItemPosition, int newItemPosition) {
-                return oldItems.get(oldItemPosition).viewType == newItems.get(newItemPosition).viewType;
+                if (oldItems.get(oldItemPosition).viewType != newItems.get(newItemPosition).viewType) {
+                    return false;
+                }
+                return !materialGroups || oldItems.get(oldItemPosition).viewType != VIEW_TYPE_DIALOG
+                        || (isMaterialGroupNeighbor(oldItems, oldItemPosition, -1) == isMaterialGroupNeighbor(newItems, newItemPosition, -1)
+                        && isMaterialGroupNeighbor(oldItems, oldItemPosition, 1) == isMaterialGroupNeighbor(newItems, newItemPosition, 1));
             }
         };
         if (itemInternals.size() < 50 || !ALLOW_UPDATE_IN_BACKGROUND) {
@@ -1028,6 +1046,9 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
                 } else {
                     DialogCell cell = (DialogCell) holder.itemView;
                     cell.isHiddenInCommunity = communityId != 0 && ChatObject.isHiddenInCommunity(currentAccount, dialog.id);
+                    cell.setMaterialGroup(com.yiligram.ui.YiliTopBar.enabled(),
+                            !isMaterialGroupNeighbor(itemInternals, i, -1),
+                            !isMaterialGroupNeighbor(itemInternals, i, 1));
                     cell.useSeparator = false; // nextDialog != null;
                     cell.fullSeparator = false; // dialog.pinned && nextDialog != null && !nextDialog.pinned;
                     if (dialogsType == DialogsActivity.DIALOGS_TYPE_DEFAULT) {

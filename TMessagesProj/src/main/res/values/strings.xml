@@ -11810,9 +11810,16 @@ Plugins run with full access to your account. The file is checked against the re
     <string name="YiliTextAnimation">Text animation</string>
     <string name="YiliTextAnimationInfo">Typed letters fade in and rise into place</string>
     <string name="YiliPluginsShareLogs">Share plugin logs</string>
+    <string name="YiliMaterialWelcome">An unofficial messaging app powered by the Telegram API.</string>
     <string name="YiliWhatsNew">What’s new</string>
     <string name="YiliWhatsNewTitle">What’s new in YiliGram %1$s</string>
-    <string name="YiliWhatsNewNotes">• Material 3 Expressive is the default, with dynamic colors and Roboto Flex.\n\n• Chats use new bubble shapes, avatar frames and a Material wallpaper by default.\n\n• App bars animate as you scroll. The update sheet has a rounded install button.</string>
+    <string name="YiliHub">YiliGram settings</string>
+    <string name="YiliCategories">Categories</string>
+    <string name="YiliLinks">Links</string>
+    <string name="YiliGotIt">Got it</string>
+    <string name="YiliWhatsNewNotes">Compact chat list, circular avatars and colorful settings. Liquid Glass Pack is built in. Use the code button beside the paperclip to create or insert a reply template.</string>
+    <string name="YiliUpdateInstall">Install</string>
+    <string name="YiliUpdateDownload">Download update</string>
     <string name="YiliUpdateTitle">YiliGram update</string>
     <string name="YiliUpdateVersion">Version %1$s</string>
     <string name="YiliUpdatesHeader">Updates</string>

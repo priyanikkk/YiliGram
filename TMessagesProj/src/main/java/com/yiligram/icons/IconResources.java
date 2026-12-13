@@ -15,7 +15,8 @@ import org.telegram.messenger.FileLog;
 
 import java.io.File;
 import java.lang.reflect.Method;
-import java.util.Map;
+
+import java.lang.ref.WeakReference;
 import java.util.WeakHashMap;
 
 /**
@@ -25,7 +26,7 @@ import java.util.WeakHashMap;
  */
 final class IconResources extends Resources {
 
-    private static final WeakHashMap<Resources, IconResources> wrappers = new WeakHashMap<>();
+    private static final WeakHashMap<Resources, WeakReference<IconResources>> wrappers = new WeakHashMap<>();
     private static Method getImpl, setImpl;
     private static boolean failed;
 
@@ -44,7 +45,8 @@ final class IconResources extends Resources {
     static synchronized Resources of(Resources base) {
         if (base instanceof IconResources) return base;
         if (failed || Build.VERSION.SDK_INT < 24) return base;
-        IconResources w = wrappers.get(base);
+        WeakReference<IconResources> ref = wrappers.get(base);
+        IconResources w = ref == null ? null : ref.get();
         if (w != null) return w;
         try {
             if (getImpl == null) {
@@ -56,7 +58,7 @@ final class IconResources extends Resources {
             }
             w = new IconResources(base);
             w.sync();
-            wrappers.put(base, w);
+            wrappers.put(base, new WeakReference<>(w));
             return w;
         } catch (Throwable t) {
             failed = true;
@@ -78,7 +80,7 @@ final class IconResources extends Resources {
     }
 
     @Nullable
-    private Drawable fromPack(int id, @Nullable Theme theme) {
+    private synchronized Drawable fromPack(int id, @Nullable Theme theme) {
         if (misses.get(id) != null) return null;
         Bitmap bmp = icons.get(id);
         if (bmp == null) {
@@ -93,9 +95,13 @@ final class IconResources extends Resources {
                 misses.put(id, Boolean.TRUE);
                 return null;
             }
-            Map<String, File> pack = IconPacks.activeIcons();
-            File f = pack.get(name);
-            Bitmap raw = f == null ? null : IconPacks.decode(f);
+            Bitmap raw;
+            if (IconPacks.GLASS.equals(com.yiligram.config.YiliConfig.get(com.yiligram.config.YiliConfig.ICON_PACK))) {
+                raw = IconPacks.glassBitmap(base, name);
+            } else {
+                File f = IconPacks.activeIcons().get(name);
+                raw = f == null ? null : IconPacks.decode(f);
+            }
             if (raw == null) {
                 misses.put(id, Boolean.TRUE);
                 return null;
@@ -103,7 +109,9 @@ final class IconResources extends Resources {
             // Same size as the icon it replaces.
             int w = raw.getWidth(), h = raw.getHeight();
             try {
-                Drawable orig = super.getDrawable(id, theme);
+                // Resources.getDrawable delegates to the virtual getDrawableForDensity.
+                // Ask the unwrapped base so sizing a replacement cannot recurse.
+                Drawable orig = base.getDrawable(id, theme);
                 if (orig != null && orig.getIntrinsicWidth() > 0 && orig.getIntrinsicHeight() > 0) {
                     w = orig.getIntrinsicWidth();
                     h = orig.getIntrinsicHeight();
@@ -129,7 +137,7 @@ final class IconResources extends Resources {
     public Drawable getDrawable(int id, @Nullable Theme theme) throws NotFoundException {
         sync();
         Drawable d = fromPack(id, theme);
-        return d != null ? d : super.getDrawable(id, theme);
+        return d != null ? d : base.getDrawable(id, theme);
     }
 
     @Nullable
@@ -144,6 +152,6 @@ final class IconResources extends Resources {
     public Drawable getDrawableForDensity(int id, int density, @Nullable Theme theme) {
         sync();
         Drawable d = fromPack(id, theme);
-        return d != null ? d : super.getDrawableForDensity(id, density, theme);
+        return d != null ? d : base.getDrawableForDensity(id, density, theme);
     }
 }

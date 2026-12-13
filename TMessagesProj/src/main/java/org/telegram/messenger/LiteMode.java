@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 
-import me.vkryl.core.BitwiseUtils;
 
 public class LiteMode {
 
@@ -336,6 +335,13 @@ public class LiteMode {
 
         int prevValue = value;
         value = preferences.getInt("lite_mode6", defaultValue);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && SharedConfig.canBlurChat()
+                && !preferences.getBoolean("yili_liquid_glass_default", false)) {
+            if (!preferences.contains("lite_mode6") || (value & FLAG_CHAT_BLUR) != 0) {
+                value |= FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS;
+            }
+            preferences.edit().putInt("lite_mode6", value).putBoolean("yili_liquid_glass_default", true).apply();
+        }
         if (loaded) {
             onFlagsUpdate(prevValue, value);
         }
@@ -397,7 +403,7 @@ public class LiteMode {
         if ((changedFlags & FLAG_CHAT_BACKGROUND) > 0) {
             Theme.reloadWallpaper(true);
         }
-        if (BitwiseUtils.hasFlag(changedFlags, FLAG_CHAT_BLUR) || BitwiseUtils.hasFlag(changedFlags, FLAG_LIQUID_GLASS)) {
+        if (((oldValue ^ newValue) & (FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS)) != 0) {
             GlassEngine.getCurrentGlassSettings();
         }
     }

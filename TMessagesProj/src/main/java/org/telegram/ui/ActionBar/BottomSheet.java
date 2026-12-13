@@ -1353,7 +1353,14 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         touchSlop = vc.getScaledTouchSlop();
 
         Rect padding = new Rect();
-        shadowDrawable = new FilterTrackingDrawable(context.getResources().getDrawable(R.drawable.sheet_shadow_round).mutate());
+        Drawable sheetBackground = context.getResources().getDrawable(R.drawable.sheet_shadow_round).mutate();
+        if (com.yiligram.ui.YiliTopBar.enabled()) {
+            sheetBackground.getPadding(padding);
+            sheetBackground = new android.graphics.drawable.InsetDrawable(
+                    Theme.createRoundRectDrawable(dp(28), 0, 0xFFFFFFFF),
+                    padding.left, padding.top, padding.right, padding.bottom);
+        }
+        shadowDrawable = new FilterTrackingDrawable(sheetBackground);
         shadowDrawable.setColorFilter(themedBackgroundFilter = new PorterDuffColorFilter(internalBackgroundColor = getThemedColor(Theme.key_dialogBackground), PorterDuff.Mode.MULTIPLY));
         shadowDrawable.getPadding(padding);
         backgroundPaddingLeft = padding.left;

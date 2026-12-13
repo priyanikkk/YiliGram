@@ -217,7 +217,7 @@ public class YiliAppearanceActivity extends UniversalFragment implements YiliCon
         items.add(UItem.asHeader(getString(R.string.YiliIconsHeader)));
         items.add(UItem.asButton(ID_ICON_PACK, getString(R.string.YiliIconPack), iconPackName()));
         items.add(UItem.asButton(ID_ICON_IMPORT, R.drawable.msg_download, getString(R.string.YiliIconImport)));
-        if (!YiliConfig.get(YiliConfig.ICON_PACK).isEmpty()) {
+        if (!YiliConfig.get(YiliConfig.ICON_PACK).isEmpty() && !com.yiligram.icons.IconPacks.GLASS.equals(YiliConfig.get(YiliConfig.ICON_PACK))) {
             items.add(UItem.asButton(ID_ICON_DELETE, R.drawable.msg_delete, getString(R.string.YiliIconDelete)).red());
         }
         items.add(UItem.asShadow(getString(R.string.YiliIconInfo)));
@@ -361,7 +361,7 @@ public class YiliAppearanceActivity extends UniversalFragment implements YiliCon
                 YiliConfig.set(YiliConfig.AUTO_UPDATE_CHECK, !YiliConfig.get(YiliConfig.AUTO_UPDATE_CHECK));
                 break;
             case ID_UPDATE_CHECK:
-                checkForUpdates();
+                checkForUpdates(this);
                 break;
             case ID_WHATS_NEW:
                 if (getParentActivity() != null) {
@@ -618,18 +618,18 @@ public class YiliAppearanceActivity extends UniversalFragment implements YiliCon
         }
     }
 
-    private void checkForUpdates() {
+    static void checkForUpdates(UniversalFragment screen) {
         org.telegram.messenger.ApplicationLoader loader = org.telegram.messenger.ApplicationLoader.applicationLoaderInstance;
-        BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(R.string.YiliUpdateChecking)).show();
+        BulletinFactory.of(screen).createSimpleBulletin(R.raw.info, getString(R.string.YiliUpdateChecking)).show();
         loader.checkUpdate(true, () -> {
             org.telegram.messenger.BetaUpdate update = loader.getUpdate();
-            if (getParentActivity() == null) {
+            if (screen.getParentActivity() == null) {
                 return;
             }
             if (update != null) {
-                loader.showCustomUpdateAppPopup(getParentActivity(), update, currentAccount);
+                loader.showCustomUpdateAppPopup(screen.getParentActivity(), update, screen.getCurrentAccount());
             } else {
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.chats_infotip, getString(R.string.YourVersionIsLatest)).show();
+                BulletinFactory.of(screen).createSimpleBulletin(R.raw.chats_infotip, getString(R.string.YourVersionIsLatest)).show();
             }
         });
     }

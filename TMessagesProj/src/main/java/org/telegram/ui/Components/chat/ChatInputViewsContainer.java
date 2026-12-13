@@ -25,7 +25,7 @@ import org.telegram.ui.Components.inset.InAppKeyboardInsetView;
 import org.telegram.ui.Components.inset.WindowInsetsProvider;
 
 public class ChatInputViewsContainer extends FrameLayout implements Theme.Colorable {
-    public static final int INPUT_BUBBLE_RADIUS = 22;
+    public static final int INPUT_BUBBLE_RADIUS = 25;
     public static final int INPUT_KEYBOARD_RADIUS = 29;
 
     public static final int INPUT_BUBBLE_BOTTOM = 9;

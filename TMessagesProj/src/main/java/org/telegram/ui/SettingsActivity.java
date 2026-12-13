@@ -260,7 +260,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             }
         };
 
-        simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        simpleActionBar.setBackButtonImage(com.yiligram.ui.YiliTopBar.enabled() ? R.drawable.yili_symbol_arrow_back : R.drawable.ic_ab_back);
         leftButtonIsBack = true; // the view may be rebuilt (theme, language): checkUi_menuItems swaps it to QR again
         simpleActionBar.setTitle(getString(R.string.Settings));
         simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
@@ -284,7 +284,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         simpleActionBar.setBackground(null);
 
         final SimpleActionBarMenu menu = simpleActionBar.createMenu();
-        searchItem = menu.addItem(0, R.drawable.outline_header_search, resourceProvider).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
+        searchItem = menu.addItem(0, com.yiligram.ui.YiliTopBar.enabled() ? R.drawable.yili_symbol_search
+                : R.drawable.outline_header_search, resourceProvider).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
 
             @Override
             public void onSearchCollapse() {
@@ -308,7 +309,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         });
         searchItem.setSearchFieldHint(getString(R.string.Search));
 
-        otherItem = menu.addItem(1, R.drawable.ic_ab_other);
+        otherItem = menu.addItem(1, com.yiligram.ui.YiliTopBar.enabled() ? R.drawable.yili_symbol_more_vert : R.drawable.ic_ab_other);
         otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
         otherItem.addSubItem(2, R.drawable.msg_leave, getString(R.string.LogOut));
 
@@ -798,20 +799,16 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        // YILI: YiliGram settings (appearance; plugins later)
-        items.add(SettingCell.Factory.of(1001, 0xFF8C7A5B, 0xFF4A4030, R.drawable.msg_palette, getString(R.string.YiliSettings), getString(R.string.YiliSettingsInfo)));
-        items.add(SettingCell.Factory.of(1004, 0xFF6E8C5B, 0xFF39472F, R.drawable.msg_customize, getString(R.string.YiliFeatures), getString(R.string.YiliFeaturesInfo)));
-        items.add(SettingCell.Factory.of(1002, 0xFF5B7D8C, 0xFF30454A, R.drawable.msg_bots, getString(R.string.YiliPlugins), getString(R.string.YiliPluginsInfo)));
-        items.add(SettingCell.Factory.of(1003, 0xFF8C5B6E, 0xFF4A3039, R.drawable.msg_notifications, getString(R.string.YiliPush), getString(R.string.YiliPushInfo)));
+        items.add(SettingCell.Factory.of(1001, 0xFFFF6763, 0xFFDB283E, R.drawable.yili_plane, getString(R.string.YiliHub)));
         items.add(UItem.asShadow(null));
-        items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount), getString(R.string.SettingsAccountInfo)));
-        items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat), getString(R.string.SettingsChatInfo)));
-        items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity), getString(R.string.SettingsPrivacySecurityInfo)));
-        items.add(SettingCell.Factory.of(5, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_sounds, getString(R.string.SettingsNotifications), getString(R.string.SettingsNotificationsInfo)));
-        items.add(SettingCell.Factory.of(6, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_data, getString(R.string.SettingsData), getString(R.string.SettingsDataInfo)));
-        items.add(SettingCell.Factory.of(7, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.settings_folders, getString(R.string.SettingsFolders), getString(R.string.SettingsFoldersInfo)));
-        items.add(SettingCell.Factory.of(8, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_devices, getString(R.string.SettingsDevices), getString(R.string.SettingsDevicesInfo)));
-        items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
+        items.add(SettingCell.Factory.of(1, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.settings_account, getString(R.string.SettingsAccount)));
+        items.add(SettingCell.Factory.of(2, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.settings_chat, getString(R.string.SettingsChat)));
+        items.add(SettingCell.Factory.of(3, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.settings_privacy, getString(R.string.SettingsPrivacySecurity)));
+        items.add(SettingCell.Factory.of(5, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, R.drawable.settings_sounds, getString(R.string.SettingsNotifications)));
+        items.add(SettingCell.Factory.of(6, IconBackgroundColors.BLUE_DEEP.top, IconBackgroundColors.BLUE_DEEP.bottom, R.drawable.settings_data, getString(R.string.SettingsData)));
+        items.add(SettingCell.Factory.of(7, IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom, R.drawable.settings_folders, getString(R.string.SettingsFolders)));
+        items.add(SettingCell.Factory.of(8, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.settings_devices, getString(R.string.SettingsDevices)));
+        items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving)));
         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), LocaleController.getCurrentLanguageName()));
 
         items.add(UItem.asShadow(null));
@@ -926,17 +923,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             return;
         }
         switch (item.id) {
-            case 1001: // YILI
-                presentSettingFragment(new com.yiligram.ui.YiliAppearanceActivity());
-                break;
-            case 1004: // YILI
-                presentSettingFragment(new com.yiligram.ui.YiliFeaturesActivity());
-                break;
-            case 1002: // YILI
-                presentSettingFragment(new com.yiligram.ui.PluginsActivity());
-                break;
-            case 1003: // YILI
-                presentSettingFragment(new com.yiligram.ui.PushSettingsActivity());
+            case 1001:
+                presentSettingFragment(new com.yiligram.ui.YiliHubActivity());
                 break;
             case 1:
                 presentSettingFragment(new UserInfoActivity());
@@ -1308,6 +1296,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         private final TextView subtitleView;
         private final TextView valueView;
         private final boolean mini;
+        private final boolean material;
         private boolean hasBackground = true;
 
         public SettingCell(Context context, Theme.ResourcesProvider resourcesProvider) {
@@ -1319,36 +1308,55 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             this.resourcesProvider = resourcesProvider;
             this.mini = mini;
+            material = com.yiligram.ui.YiliTopBar.enabled();
             setOrientation(HORIZONTAL);
+            if (material && !mini) {
+                setPadding(0, dp(8), 0, dp(8));
+            }
 
             iconLayout = new FrameLayout(context);
             iconLayout.setBackground(iconBackground = new Background());
 
             iconView = new ImageView(context);
             iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            iconLayout.addView(iconView, LayoutHelper.createFrame(24, 24, Gravity.CENTER));
+            iconLayout.addView(iconView, LayoutHelper.createFrame(material ? 20 : 24, material ? 20 : 24, Gravity.CENTER));
 
             textLayout = new LinearLayout(context);
             textLayout.setOrientation(VERTICAL);
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            final int textUnit = material && !mini ? TypedValue.COMPLEX_UNIT_SP : TypedValue.COMPLEX_UNIT_DIP;
+            titleView.setTextSize(textUnit, 16);
             textLayout.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0));
 
             subtitleView = new TextView(context);
-            subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            subtitleView.setTextSize(textUnit, 13);
             textLayout.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 0));
 
             valueView = new TextView(context);
-            valueView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            valueView.setTextSize(textUnit, 16);
+            final boolean stackValue = material && !mini;
+            if (stackValue) {
+                valueView.setTextSize(textUnit, 14);
+                valueView.setMaxLines(2);
+                valueView.setEllipsize(TextUtils.TruncateAt.END);
+                textLayout.addView(valueView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT,
+                        LayoutHelper.WRAP_CONTENT, Gravity.START, 0, 4, 0, 0));
+            }
+            final int iconSize = 28;
+            final int iconGravity = Gravity.CENTER_VERTICAL;
             if (LocaleController.isRTL) {
-                addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 20, 0, 0, 0));
+                if (!stackValue) {
+                    addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 20, 0, 0, 0));
+                }
                 addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL, 20, 0, mini ? 12 : 18, 0));
-                addView(iconLayout, LayoutHelper.createLinear(28, 28, Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, mini ? 9 : 18, 0));
+                addView(iconLayout, LayoutHelper.createLinear(iconSize, iconSize, iconGravity | Gravity.RIGHT, 0, 0, mini ? 9 : 18, 0));
             } else {
-                addView(iconLayout, LayoutHelper.createLinear(28, 28, Gravity.CENTER_VERTICAL | Gravity.LEFT, mini ? 9 : 18, 0, 0, 0));
+                addView(iconLayout, LayoutHelper.createLinear(iconSize, iconSize, iconGravity | Gravity.LEFT, mini ? 9 : 18, 0, 0, 0));
                 addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL,  mini ? 12 : 18, 0, 20, 0));
-                addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 20, 0));
+                if (!stackValue) {
+                    addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 20, 0));
+                }
             }
             updateColors();
         }
@@ -1359,6 +1367,11 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
             valueView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider));
             iconBackground.setDrawBorder(hasBackground && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
+            if (material && hasBackground) {
+                iconView.setColorFilter(0xFFFFFFFF);
+            } else {
+                iconView.clearColorFilter();
+            }
         }
         @Override
         public void addColorKeys(HashSet<Integer> colors) {
@@ -1396,10 +1409,17 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            super.onMeasure(
-                MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(dp(mini ? 44 : twoLines ? 60 : 50), MeasureSpec.EXACTLY)
-            );
+            int width = MeasureSpec.getSize(widthMeasureSpec);
+            int exactWidth = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY);
+            if (material && !mini) {
+                int minHeight = dp(twoLines ? 62 : 50);
+                if (getMinimumHeight() != minHeight) {
+                    setMinimumHeight(minHeight);
+                }
+                super.onMeasure(exactWidth, heightMeasureSpec);
+            } else {
+                super.onMeasure(exactWidth, MeasureSpec.makeMeasureSpec(dp(mini ? 44 : twoLines ? 60 : 50), MeasureSpec.EXACTLY));
+            }
         }
 
         public static class Background extends Drawable {
@@ -1464,12 +1484,26 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             public void bindView(View view, UItem item, boolean divider, UniversalAdapter adapter, UniversalRecyclerView listView) {
                 int iconColorTop    = (int) item.longValue;
                 int iconColorBottom = (int) (item.longValue >>> 32);
-                ((SettingCell) view).set(
-                    iconColorTop, iconColorBottom, item.iconResId,
+                final SettingCell cell = (SettingCell) view;
+                cell.set(
+                    iconColorTop, iconColorBottom, cell.material ? materialIcon(item) : item.iconResId,
                     item.text,
                     item.subtext,
                     item.textValue
                 );
+            }
+
+            private static int materialIcon(UItem item) {
+                switch (item.id) {
+                    case 1: return R.drawable.yili_symbol_person;
+                    case 2: return R.drawable.yili_symbol_chat_bubble;
+                    case 3: return R.drawable.yili_symbol_lock;
+                    case 5:
+                    case 1003: return R.drawable.yili_symbol_notifications;
+                    case 6: return R.drawable.yili_symbol_storage;
+                    case 1001: return R.drawable.yili_plane;
+                    default: return item.iconResId;
+                }
             }
 
             public static UItem of(int id, int iconColorTop, int iconColorBottom, int icon, CharSequence title) {

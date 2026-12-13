@@ -2870,7 +2870,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             };
             attachButton.setScaleType(ImageView.ScaleType.CENTER);
             ThemeBind.colorFilter(attachButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
-            attachButton.setImageResource(R.drawable.msg_input_attach2);
+            attachButton.setImageResource(com.yiligram.ui.YiliTopBar.enabled() ? R.drawable.yili_symbol_attach_file
+                    : R.drawable.msg_input_attach2);
             ThemeBind.selectorBackground(attachButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
             messageEditTextContainer.addView(attachButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT));
             attachButton.setOnClickListener(v -> {
@@ -3537,7 +3538,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
         });
 
-        sendButton = new SendButton(context, isInScheduleMode() ? R.drawable.input_schedule : R.drawable.send_plane_24, resourcesProvider, true) {
+        final int sendIcon = com.yiligram.ui.YiliTopBar.enabled() ? R.drawable.yili_symbol_send : R.drawable.send_plane_24;
+        sendButton = new SendButton(context, isInScheduleMode() ? R.drawable.input_schedule : sendIcon, resourcesProvider, true) {
             @Override
             public boolean isInScheduleMode() {
                 return ChatActivityEnterView.this.isInScheduleMode();
@@ -11172,14 +11174,13 @@ public class ChatActivityEnterView extends FrameLayout implements
     /** YILI: reply templates button next to the attach button, shown while the field is empty. */
     public void updateYiliTemplatesButton(boolean animated) {
         final boolean visible = parentFragment != null
-                && com.yiligram.config.YiliConfig.get(com.yiligram.config.YiliConfig.TEMPLATES_BUTTON)
-                && !com.yiligram.features.YiliTemplates.list().isEmpty();
+                && com.yiligram.config.YiliConfig.get(com.yiligram.config.YiliConfig.TEMPLATES_BUTTON);
         if (!visible && yiliTemplatesButton == null) {
             return;
         }
         if (yiliTemplatesButton == null) {
             yiliTemplatesButton = new ImageView(getContext());
-            yiliTemplatesButton.setImageResource(R.drawable.msg_text_outlined);
+            yiliTemplatesButton.setImageResource(R.drawable.yili_code);
             ThemeBind.colorFilter(yiliTemplatesButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
             yiliTemplatesButton.setVisibility(GONE);
             yiliTemplatesButton.setContentDescription(getString(R.string.YiliTemplates));
@@ -11194,6 +11195,10 @@ public class ChatActivityEnterView extends FrameLayout implements
     private void showYiliTemplates() {
         if (parentFragment == null) return;
         java.util.ArrayList<String> templates = com.yiligram.features.YiliTemplates.list();
+        if (templates.isEmpty()) {
+            parentFragment.presentFragment(new com.yiligram.ui.YiliTemplatesActivity());
+            return;
+        }
         ItemOptions options = ItemOptions.makeOptions(parentFragment, yiliTemplatesButton);
         for (String t : templates) {
             String title = t.length() > 40 ? t.substring(0, 40) + "…" : t;

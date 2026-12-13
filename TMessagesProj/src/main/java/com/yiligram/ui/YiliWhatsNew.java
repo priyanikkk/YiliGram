@@ -12,7 +12,7 @@ import org.telegram.ui.ActionBar.AlertDialog;
 
 /** Local release notes, available even when the device is offline. */
 public final class YiliWhatsNew {
-    private static final String NOTES_VERSION = "0.2.0";
+    static final String NOTES_VERSION = "0.3.0";
     private static final String SEEN_VERSION = "seen_version";
 
     private YiliWhatsNew() {
@@ -41,7 +41,7 @@ public final class YiliWhatsNew {
         new AlertDialog.Builder(activity)
                 .setTitle(LocaleController.formatString(R.string.YiliWhatsNewTitle, NOTES_VERSION))
                 .setMessage(LocaleController.getString(R.string.YiliWhatsNewNotes))
-                .setPositiveButton(LocaleController.getString(R.string.Continue), null)
+                .setPositiveButton(LocaleController.getString(R.string.YiliGotIt), null)
                 .show();
     }
 }

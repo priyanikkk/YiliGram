@@ -24,7 +24,7 @@ import androidx.annotation.NonNull;
 import com.yiligram.design.YiliTheme;
 import com.yiligram.design.color.ColorRole;
 import com.yiligram.design.motion.YiliMotion;
-import com.yiligram.ui.YiliTopBar;
+import com.yiligram.ui.YiliGlass;
 import androidx.annotation.RawRes;
 import androidx.annotation.StringRes;
 import androidx.core.graphics.ColorUtils;
@@ -75,6 +75,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private int colorSelectedText;
     private int colorDefault;
     private boolean usePremiumCounter;
+    private boolean navigationSymbol;
+    private float preferredLabelSizePx;
 
     private TabAnimation tabAnimation;
     private TLRPC.TL_attachMenuBot tabAnimationBot;
@@ -136,6 +138,21 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         }
     }
 
+    public void setNavigationSymbol(@DrawableRes int icon) {
+        navigationSymbol = true;
+        tabAnimation = null;
+        if (backupImageView != null) {
+            backupImageView.setVisibility(GONE);
+        }
+        imageView.setImageResource(icon);
+        imageView.setVisibility(VISIBLE);
+        imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 4, 0, 0));
+        textView.setIncludeFontPadding(false);
+        textView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 1, 28, 1, 0));
+        setContentDescription(textView.getText());
+        applyColors();
+    }
+
     private void checkLabelHidden() {
         // Icons are centered 16dp from the top when the label is shown; center them in the tab.
         labelHiddenOffset = labelHidden && getHeight() > 0 ? Math.max(0, getHeight() / 2f - dpf2(16)) : 0;
@@ -181,16 +198,10 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         if (selectedFactor > 0 && !skipDrawSelector) {
             final float alpha = AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
 
-            if (YiliTopBar.enabled()) {
-                final float centerX = viewWidth / 2f;
-                final float centerY = dpf2(16) + labelHiddenOffset;
-                final float halfWidth = Math.min(dpf2(32), centerX);
-                paintCounterBackground.setColor(Theme.multAlpha(YiliTheme.colors().get(ColorRole.SECONDARY_CONTAINER), alpha));
-                tmpRectF.set(centerX - halfWidth, centerY - dpf2(15), centerX + halfWidth, centerY + dpf2(15));
-            } else {
-                paintCounterBackground.setColor(Theme.multAlpha(colorSelected, 0.09f * alpha));
-                tmpRectF.set(0, 0, viewWidth, getHeight());
-            }
+            final int tint = navigationSymbol ? YiliGlass.selectionTint(resourcesProvider) : Theme.multAlpha(colorSelected, 0.09f);
+            paintCounterBackground.setColor(Theme.multAlpha(tint, alpha));
+            final float inset = navigationSymbol ? dpf2(2) : 0f;
+            tmpRectF.set(inset, 0, viewWidth - inset, getHeight());
             final float r = Math.min(tmpRectF.width(), tmpRectF.height()) / 2f;
             final float s = lerp(0.6f, 1, selectedFactor) * MathUtils.clamp(attachScale, 0, 1);
             canvas.save();
@@ -266,14 +277,14 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     }
 
     public void setSelected(boolean selected, boolean animated) {
-        if (YiliTopBar.enabled()) {
+        if (navigationSymbol) {
             animated &= YiliMotion.isEnabled()
                     && (android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled());
         }
         isSelectedAnimator.setValue(selected, animated);
         checkPlayAnimation(animated);
 
-        textView.setTypeface(selected && !YiliTopBar.enabled()
+        textView.setTypeface(selected && !navigationSymbol
                 ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold());
     }
 
@@ -284,6 +295,11 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     @Override
     public void onFactorChanged(int id, float factor, float fraction, FactorAnimator callee) {
         if (id == ANIMATOR_ID_IS_SELECTED) {
+            if (navigationSymbol) {
+                final float scale = lerp(0.9f, 1f, factor);
+                imageView.setScaleX(scale);
+                imageView.setScaleY(scale);
+            }
             applyColors();
         }
         invalidate();
@@ -292,9 +308,11 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private boolean needUpdateBackupViewColor;
 
     private void applyColors() {
-        final int activeIcon = YiliTopBar.enabled() ? YiliTheme.colors().get(ColorRole.ON_SECONDARY_CONTAINER) : colorSelected;
-        final int color = ColorUtils.blendARGB(colorDefault, activeIcon, isSelectedAnimator.getFloatValue());
-        final int colorText = ColorUtils.blendARGB(colorDefault, colorSelectedText, isSelectedAnimator.getFloatValue());
+        final int activeIcon = colorSelected;
+        final int inactive = navigationSymbol ? YiliTheme.colors().get(ColorRole.ON_SURFACE_VARIANT) : colorDefault;
+        final int activeLabel = navigationSymbol ? colorSelected : colorSelectedText;
+        final int color = ColorUtils.blendARGB(inactive, activeIcon, isSelectedAnimator.getFloatValue());
+        final int colorText = ColorUtils.blendARGB(inactive, activeLabel, isSelectedAnimator.getFloatValue());
 
         final PorterDuffColorFilter filter = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
         if (backupImageView != null && needUpdateBackupViewColor) {
@@ -562,6 +580,22 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (navigationSymbol && preferredLabelSizePx > 0) {
+            LayoutParams params = (LayoutParams) textView.getLayoutParams();
+            int height = MeasureSpec.getSize(heightMeasureSpec) - params.topMargin - params.bottomMargin;
+            if (height > 0) {
+                if (scaledTextPaint == null) {
+                    scaledTextPaint = new TextPaint(defaultTextPaint);
+                }
+                scaledTextPaint.setTextSize(preferredLabelSizePx);
+                int lineHeight = scaledTextPaint.getFontMetricsInt(null);
+                float size = lineHeight > height
+                        ? preferredLabelSizePx * Math.max(1, height - 1) / lineHeight : preferredLabelSizePx;
+                if (textView.getTextSize() != size) {
+                    textView.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
+                }
+            }
+        }
         if (selfMeasure) {
             final int width = (int) (measureAttachTabWidth()) + additionalWidth;
             super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), heightMeasureSpec);
@@ -582,17 +616,27 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         if (scaledTextPaint == null) {
             scaledTextPaint = new TextPaint(defaultTextPaint);
         }
-        scaledTextPaint.setTextSize(dp(textSizeDp));
+        scaledTextPaint.setTextSize(tabTextSizePx(textSizeDp));
         return scaledTextPaint.measureText(textView.getText().toString());
     }
 
     @Override
     public void setTextSizeDp(float textSizeDp) {
-        final float px = dp(textSizeDp);
+        final float px = tabTextSizePx(textSizeDp);
+        if (navigationSymbol) {
+            preferredLabelSizePx = px;
+            return;
+        }
         if (textView.getTextSize() != px) {
-            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textSizeDp);
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
             defaultTextPaint.setTextSize(px);
         }
+    }
+
+    private float tabTextSizePx(float size) {
+        return navigationSymbol
+                ? TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, getResources().getDisplayMetrics())
+                : dp(size);
     }
 
     private enum TabAnimationType {

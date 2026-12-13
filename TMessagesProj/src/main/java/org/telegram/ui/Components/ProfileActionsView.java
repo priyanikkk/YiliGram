@@ -305,8 +305,8 @@ public class ProfileActionsView extends View {
             );
             if (yiliM3()) {
                 // YILI: Material 3 profile, tonal buttons in the scheme's secondary container
-                yiliPaint.setColor(com.yiligram.design.YiliTheme.colors().get(com.yiligram.design.color.ColorRole.SECONDARY_CONTAINER));
-                yiliPaint.setAlpha((int) (255 * action.getAlpha() * alphaFraction1));
+                yiliPaint.setColor(isButtonColorLight() ? Color.WHITE : Color.BLACK);
+                yiliPaint.setAlpha((int) (62 * action.getAlpha() * alphaFraction1));
                 canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, yiliPaint);
                 continue;
             }
@@ -381,9 +381,7 @@ public class ProfileActionsView extends View {
         // over the photo the buttons are the dimmed photo on every Android (see ProfileButtonsGlass): white icons there
         final float useFilledWhiteIcon = !isButtonColorLight ? 1 : MathUtils.clamp((parentExpanded - 0.75f) / 0.25f, 0, 1);
 
-        final int textColor = yiliM3()
-                ? com.yiligram.design.YiliTheme.colors().get(com.yiligram.design.color.ColorRole.ON_SECONDARY_CONTAINER)
-                : ColorUtils.blendARGB(Color.BLACK, Color.WHITE, useFilledWhiteIcon);
+        final int textColor = ColorUtils.blendARGB(Color.BLACK, Color.WHITE, useFilledWhiteIcon);
         if (lastColorFilter == null || lastColorFilterColor != textColor) {
             lastColorFilterColor = textColor;
             lastColorFilter = new PorterDuffColorFilter(textColor, PorterDuff.Mode.SRC_IN);
@@ -478,7 +476,7 @@ public class ProfileActionsView extends View {
     }
 
     public float getRoundRadius() {
-        return yiliM3() ? dp(20) : dp(16);
+        return com.yiligram.config.YiliConfig.get(com.yiligram.config.YiliConfig.M3_PROFILE) ? dp(32) : dp(16);
     }
 
     private final Paint yiliPaint = new Paint(Paint.ANTI_ALIAS_FLAG);

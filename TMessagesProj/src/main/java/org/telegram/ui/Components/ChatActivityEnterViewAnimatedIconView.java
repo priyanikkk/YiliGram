@@ -5,6 +5,11 @@ import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 
 import androidx.annotation.Nullable;
+import androidx.dynamicanimation.animation.FloatPropertyCompat;
+import androidx.dynamicanimation.animation.SpringAnimation;
+
+import com.yiligram.design.motion.YiliMotion;
+import com.yiligram.ui.YiliTopBar;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
@@ -15,6 +20,21 @@ import java.util.Map;
 
 public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
     private State currentState;
+    private SpringAnimation materialIconAnimation;
+    private float materialIconScale = 1f;
+    private static final FloatPropertyCompat<ChatActivityEnterViewAnimatedIconView> MATERIAL_ICON_SCALE =
+            new FloatPropertyCompat<ChatActivityEnterViewAnimatedIconView>("materialIconScale") {
+                @Override
+                public float getValue(ChatActivityEnterViewAnimatedIconView view) {
+                    return view.materialIconScale;
+                }
+
+                @Override
+                public void setValue(ChatActivityEnterViewAnimatedIconView view, float value) {
+                    view.materialIconScale = value;
+                    view.invalidate();
+                }
+            };
     private TransitState animatingState;
     private final int sizeDp;
 
@@ -53,7 +73,9 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
         }
         State fromState = currentState;
         currentState = state;
-        if (!animate || fromState == null || getState(fromState, currentState) == null) {
+        if (YiliTopBar.enabled()) {
+            setMaterialIcon(state, animate && fromState != null && fromState != state);
+        } else if (!animate || fromState == null || getState(fromState, currentState) == null) {
             RLottieDrawable drawable = stateMap.get(getAnyState(currentState));
             drawable.stop();
 
@@ -93,6 +115,19 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
         }
     }
 
+    private void setMaterialIcon(State state, boolean animate) {
+        setImageResource(state.materialIcon);
+        if (materialIconAnimation != null) {
+            materialIconAnimation.cancel();
+        }
+        final boolean motion = animate && YiliMotion.isEnabled()
+                && (android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled());
+        MATERIAL_ICON_SCALE.setValue(this, motion ? 0.82f : 1f);
+        if (motion) {
+            materialIconAnimation = YiliMotion.animate(this, MATERIAL_ICON_SCALE, YiliMotion.spatial(YiliMotion.Speed.FAST), 1f);
+        }
+    }
+
     public void setFormatMode(boolean format, boolean animated) {
         if (formatMode == format) {
             return;
@@ -119,7 +154,7 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
             } else {
                 canvas.save();
             }
-            final float s = 0.4f + 0.6f * (1f - p);
+            final float s = (0.4f + 0.6f * (1f - p)) * materialIconScale;
             canvas.scale(s, s, cx, cy);
             super.onDraw(canvas);
             canvas.restore();
@@ -187,11 +222,17 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
     }
 
     public enum State {
-        VOICE,
-        VIDEO,
-        STICKER,
-        KEYBOARD,
-        SMILE,
-        GIF
+        VOICE(R.drawable.yili_symbol_mic),
+        VIDEO(R.drawable.yili_symbol_videocam),
+        STICKER(R.drawable.yili_symbol_sticky_note_2),
+        KEYBOARD(R.drawable.yili_symbol_keyboard),
+        SMILE(R.drawable.yili_symbol_mood),
+        GIF(R.drawable.yili_symbol_gif_box);
+
+        private final int materialIcon;
+
+        State(int materialIcon) {
+            this.materialIcon = materialIcon;
+        }
     }
 }

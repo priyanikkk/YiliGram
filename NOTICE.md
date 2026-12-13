@@ -9,6 +9,7 @@ It includes the following components:
 | Native libraries bundled by Telegram (FFmpeg, libvpx, dav1d, Opus, libyuv, OpenH264, BoringSSL, WebRTC, TDLib parts, rlottie, SQLite, …) | git submodules under `TMessagesProj/jni` | see each submodule's license file |
 | Google Sans Flex font (wordmark; `assets/fonts/yili_googlesansflex.ttf` weight-axis instance) | https://github.com/googlefonts/googlesans-flex | SIL Open Font License 1.1 (`branding/fonts/OFL.txt`); "Google Sans" is a trademark of Google LLC (`branding/fonts/TRADEMARKS.md`) |
 | Roboto Flex font (`assets/fonts/yili_robotoflex.ttf`, weight-axis instance) | https://github.com/googlefonts/roboto-flex | SIL Open Font License 1.1 |
+| Material Symbols Rounded (Google SVGs converted to Android vector drawables) | https://github.com/google/material-design-icons/tree/master/symbols | Apache-2.0 (`yili-design/src/main/java/com/yiligram/design/mcu/LICENSE`) |
 | material-color-utilities (Java) | https://github.com/material-foundation/material-color-utilities | Apache-2.0 (`yili-design/src/main/java/com/yiligram/design/mcu/LICENSE`) |
 | androidx.graphics:graphics-shapes | https://developer.android.com/jetpack/androidx/releases/graphics | Apache-2.0 |
 | Chaquopy (Python on Android) | https://github.com/chaquo/chaquopy | MIT |
@@ -31,3 +32,7 @@ part of this repository (submodule), which satisfies LGPL-3.0 §4 for a GPL-3.0 
 
 Лопата челлендж
 
+
+## Liquid Glass Pack
+
+Liquid Glass Pack 1.0 by @n1ksly, provided as the default Android icon pack. The Android assets are 96 px rasterizations with additional YiliGram resource aliases.

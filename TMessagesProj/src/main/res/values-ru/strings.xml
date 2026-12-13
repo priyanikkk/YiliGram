@@ -396,9 +396,16 @@
     <string name="YiliTextAnimation">Анимация текста</string>
     <string name="YiliTextAnimationInfo">Набранные буквы плавно появляются и встают на место</string>
     <string name="YiliPluginsShareLogs">Отправить логи плагинов</string>
+    <string name="YiliMaterialWelcome">Неофициальное приложение для общения на базе Telegram API.</string>
     <string name="YiliWhatsNew">Что нового</string>
     <string name="YiliWhatsNewTitle">Что нового в YiliGram %1$s</string>
-    <string name="YiliWhatsNewNotes">• Material 3 Expressive по умолчанию, с динамическими цветами и шрифтом Roboto Flex.\n\n• В чатах появились новые формы сообщений, контуры аватаров и обои Material.\n\n• Верхние панели анимируются при прокрутке. У кнопки установки обновления новая форма.</string>
+    <string name="YiliHub">Настройки YiliGram</string>
+    <string name="YiliCategories">Категории</string>
+    <string name="YiliLinks">Ссылки</string>
+    <string name="YiliGotIt">Понял</string>
+    <string name="YiliWhatsNewNotes">Компактный список чатов, круглые аватары и цветные настройки. Набор Liquid Glass уже встроен. Кнопка со скобками рядом со скрепкой позволяет создать или вставить шаблон ответа.</string>
+    <string name="YiliUpdateInstall">Установить</string>
+    <string name="YiliUpdateDownload">Скачать обновление</string>
     <string name="YiliUpdateTitle">Обновление YiliGram</string>
     <string name="YiliUpdateVersion">Версия %1$s</string>
     <string name="YiliUpdatesHeader">Обновления</string>

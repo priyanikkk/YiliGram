@@ -47,6 +47,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private static final int[] PASS_PADDINGS_DP = {16, 8, 4};
 
     private int maxWidthPx;
+    private boolean equalTabWidths;
+
+    public void setEqualTabWidths(boolean enabled) {
+        equalTabWidths = enabled;
+        requestLayout();
+    }
 
     public void setMaxWidth(int maxWidthPx) {
         if (this.maxWidthPx != maxWidthPx) {
@@ -59,13 +65,13 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
         final int height = MeasureSpec.getSize(heightMeasureSpec);
-        final int tabHeight = height - getPaddingTop() - getPaddingBottom();
+        final int tabHeight = Math.max(0, height - getPaddingTop() - getPaddingBottom());
 
         if (maxWidthPx > 0 && width > maxWidthPx) {
             width = maxWidthPx;
         }
 
-        final int maxTotalWidthForTabs = width - getPaddingLeft() - getPaddingRight();
+        final int maxTotalWidthForTabs = Math.max(0, width - getPaddingLeft() - getPaddingRight());
         final int minTotalWidthForTabs = Math.min(dp(320), maxTotalWidthForTabs);
 
         int chosenPass = PASS_TEXT_SIZES_DP.length - 1;
@@ -76,6 +82,14 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 lastMeasuredTextSize = PASS_TEXT_SIZES_DP[pass];
             }
             final int padding = dp(PASS_PADDINGS_DP[pass]);
+            if (equalTabWidths) {
+                final int slotWidth = maxTotalWidthForTabs / Math.max(1, visibleChildCount);
+                chosenPass = pass;
+                if (biggestTabTextWidth + dp(4) <= slotWidth) {
+                    break;
+                }
+                continue;
+            }
             float total = 0;
             for (int a = 0, N = getChildCount(); a < N; a++) {
                 if (!isViewVisible(getChildAt(a))) continue;
@@ -90,6 +104,26 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         }
 
         applyPassTextSize(chosenPass);
+
+        if (equalTabWidths) {
+            int visible = 0;
+            int left = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                final View child = getChildAt(i);
+                tabsLeftPos[i] = left;
+                if (!isViewVisible(child)) {
+                    continue;
+                }
+                final int right = (++visible * maxTotalWidthForTabs) / visibleChildCount;
+                tabsWidth[i] = right - left;
+                child.measure(MeasureSpec.makeMeasureSpec(tabsWidth[i], MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(tabHeight, MeasureSpec.EXACTLY));
+                left = right;
+            }
+            setMeasuredDimension(width, height);
+            calculateTotalSizesAfterMeasure();
+            return;
+        }
 
         final int tabPadding = dp(PASS_PADDINGS_DP[chosenPass]);
         final int maxTabTextWidthIfEq = (maxTotalWidthForTabs / Math.max(1, visibleChildCount)) - tabPadding * 2;
@@ -286,7 +320,8 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private void setSkipDrawSelector(boolean skipDrawSelector) {
         drawCustomSelector = skipDrawSelector;
         if (drawCustomSelector) {
-            selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.09f));
+            selectorPaint.setColor(equalTabWidths ? com.yiligram.ui.YiliGlass.selectionTint(resourcesProvider)
+                    : Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.09f));
         }
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
@@ -313,10 +348,9 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             final float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
             final float sWidth = getInterpolatedWidthByX(x, this);
             final float sHeight = getHeight() - getPaddingTop() - getPaddingBottom();
-
-            canvas.drawRoundRect(
-                    x - sWidth / 2f, (getHeight() - sHeight) / 2f,
-                    x + sWidth / 2f, (getHeight() + sHeight) / 2f,
+            final float halfWidth = Math.max(0, sWidth / 2f - (equalTabWidths ? dp(2) : 0));
+            canvas.drawRoundRect(x - halfWidth, (getHeight() - sHeight) / 2f,
+                    x + halfWidth, (getHeight() + sHeight) / 2f,
                     sHeight / 2f, sHeight / 2f, selectorPaint);
         }
 

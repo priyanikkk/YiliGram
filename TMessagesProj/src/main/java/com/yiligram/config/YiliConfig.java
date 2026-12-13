@@ -63,13 +63,13 @@ public final class YiliConfig {
     private static final Map<String, Key<?>> KEYS = new LinkedHashMap<>();
 
     // Color
-    public static final Key<Boolean> DYNAMIC_COLOR = new Key<>("color.dynamic", Boolean.class, true);
-    public static final Key<Integer> SEED_COLOR = new Key<>("color.seed", Integer.class, YiliTheme.DEFAULT_SEED);
+    public static final Key<Boolean> DYNAMIC_COLOR = new Key<>("color.dynamic", Boolean.class, false);
+    public static final Key<Integer> SEED_COLOR = new Key<>("color.seed", Integer.class, 0xFF229BEF);
     /** With dynamic color: take the scheme style from the system ("Wallpaper &amp; style"). */
     public static final Key<Boolean> FOLLOW_SYSTEM_STYLE = new Key<>("color.followSystemStyle", Boolean.class, false);
-    public static final Key<SchemeVariant> SCHEME_VARIANT = new Key<>("color.variant", SchemeVariant.class, SchemeVariant.EXPRESSIVE);
+    public static final Key<SchemeVariant> SCHEME_VARIANT = new Key<>("color.variant", SchemeVariant.class, SchemeVariant.TONAL_SPOT);
     public static final Key<ContrastLevel> CONTRAST = new Key<>("color.contrast", ContrastLevel.class, ContrastLevel.STANDARD);
-    public static final Key<Boolean> AMOLED = new Key<>("color.amoled", Boolean.class, false);
+    public static final Key<Boolean> AMOLED = new Key<>("color.amoled", Boolean.class, true);
     public static final Key<ColorSpecVersion> COLOR_SPEC = new Key<>("color.spec", ColorSpecVersion.class, ColorSpecVersion.M3_EXPRESSIVE_2025);
 
     // Shape
@@ -78,10 +78,10 @@ public final class YiliConfig {
     public static final Key<Boolean> M3_CONTROLS = new Key<>("shape.m3Controls", Boolean.class, true);
     /** Avatar outline: a circle or an M3 Expressive shape. */
     public static final Key<com.yiligram.avatars.AvatarFrames.Frame> AVATAR_FRAME =
-            new Key<>("avatar.frame", com.yiligram.avatars.AvatarFrames.Frame.class, com.yiligram.avatars.AvatarFrames.Frame.COOKIE_9);
+            new Key<>("avatar.frame", com.yiligram.avatars.AvatarFrames.Frame.class, com.yiligram.avatars.AvatarFrames.Frame.CIRCLE);
     /** Chat wallpaper drawn from M3 shapes in the current scheme. */
     public static final Key<com.yiligram.wallpaper.YiliWallpaper.Style> M3_WALLPAPER =
-            new Key<>("wallpaper.m3", com.yiligram.wallpaper.YiliWallpaper.Style.class, com.yiligram.wallpaper.YiliWallpaper.Style.SHAPES);
+            new Key<>("wallpaper.m3", com.yiligram.wallpaper.YiliWallpaper.Style.class, com.yiligram.wallpaper.YiliWallpaper.Style.OFF);
     /** Avatars morph into their frame (profile opening, pressing a chat). */
     public static final Key<Boolean> SHAPE_MORPH = new Key<>("shape.morph", Boolean.class, true);
     /** Material 3 profile: tonal action buttons with large corners. */
@@ -97,7 +97,7 @@ public final class YiliConfig {
     public static final Key<Integer> FONT_WEIGHT_DELTA = new Key<>("type.weightDelta", Integer.class, 0);
     /** UI font; applied at startup (YiliFonts). */
     /** Interface scale, 0.8–1.25 (restart). */
-    public static final Key<Float> UI_SCALE = new Key<>("layout.scale", Float.class, 1f);
+    public static final Key<Float> UI_SCALE = new Key<>("layout.scale", Float.class, 0.95f);
     public static final Key<FontFamily> FONT_FAMILY = new Key<>("type.family", FontFamily.class, FontFamily.ROBOTO_FLEX);
 
     // Motion
@@ -119,7 +119,7 @@ public final class YiliConfig {
     /** Call button in a private chat's header; when off, Call moves to the ⋮ menu (Telegram's own fallback). */
     public static final Key<Boolean> HEADER_CALL_BUTTON = new Key<>("header.call", Boolean.class, true);
     /** Active icon pack id (folder in files/iconpacks), "" for Telegram's icons. Restart to apply. */
-    public static final Key<String> ICON_PACK = new Key<>("icons.pack", String.class, "");
+    public static final Key<String> ICON_PACK = new Key<>("icons.pack", String.class, com.yiligram.icons.IconPacks.GLASS);
     public static final Key<Boolean> HIDE_GIFT_BUTTON = new Key<>("input.hideGift", Boolean.class, false);
     /** Built-in typing animation in the message field. */
     public static final Key<Boolean> TEXT_ANIMATION = new Key<>("input.textAnimation", Boolean.class, true);

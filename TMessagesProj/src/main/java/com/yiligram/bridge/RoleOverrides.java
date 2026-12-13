@@ -68,9 +68,9 @@ final class RoleOverrides {
 
     static {
         // ---- Window, lists, sections -------------------------------------------------------
-        r("windowBackgroundWhite", SURFACE);
+        ld("windowBackgroundWhite", SURFACE, SURFACE_CONTAINER);
         // Settings page behind section "cards": slightly darker than the sections in both modes.
-        ld("windowBackgroundGray", SURFACE_CONTAINER, SURFACE_CONTAINER_LOWEST);
+        ld("windowBackgroundGray", SURFACE_CONTAINER, SURFACE);
         r("windowBackgroundWhiteBlackText", ON_SURFACE);
         for (String k : new String[]{"windowBackgroundWhiteGrayText", "windowBackgroundWhiteGrayText2",
                 "windowBackgroundWhiteGrayText3", "windowBackgroundWhiteGrayText4", "windowBackgroundWhiteGrayText5",
@@ -194,10 +194,10 @@ final class RoleOverrides {
         r("chats_tabUnreadUnactiveBackground", OUTLINE);
         r("topics_unreadCounter", PRIMARY);
         r("topics_unreadCounterMuted", OUTLINE);
-        // FAB (M3: primaryContainer / onPrimaryContainer)
-        r("chats_actionBackground", PRIMARY_CONTAINER);
-        r("chats_actionIcon", ON_PRIMARY_CONTAINER);
-        r("chats_actionPressedBackground", PRIMARY_CONTAINER);
+        // Floating actions use a solid accent for contrast against the list.
+        r("chats_actionBackground", PRIMARY);
+        r("chats_actionIcon", ON_PRIMARY);
+        r("chats_actionPressedBackground", PRIMARY);
         // Navigation drawer
         r("chats_menuBackground", SURFACE_CONTAINER_LOW);
         r("chats_menuItemText", ON_SURFACE_VARIANT);

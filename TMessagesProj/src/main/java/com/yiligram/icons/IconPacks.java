@@ -50,6 +50,29 @@ public final class IconPacks {
         }
     }
 
+    public static final String GLASS = "@yili_glass";
+    private static JSONObject glassIcons;
+
+    @Nullable
+    static synchronized Bitmap glassBitmap(Resources resources, String name) {
+        try {
+            if (glassIcons == null) {
+                try (InputStream input = resources.getAssets().open("yili_glass/metadata.json");
+                     java.util.Scanner scanner = new java.util.Scanner(input, "UTF-8").useDelimiter("\\A")) {
+                    glassIcons = new JSONObject(scanner.next()).getJSONObject("icons");
+                }
+            }
+            String file = glassIcons.optString(name, "");
+            if (file.isEmpty()) return null;
+            try (InputStream input = resources.getAssets().open("yili_glass/" + file + ".png")) {
+                return BitmapFactory.decodeStream(input);
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+            return null;
+        }
+    }
+
     private static final long MAX_ZIP_BYTES = 64L << 20;
     private static final int MAX_FILES = 5000;
 
@@ -69,6 +92,7 @@ public final class IconPacks {
     @NonNull
     public static List<Pack> list() {
         List<Pack> out = new ArrayList<>();
+        out.add(new Pack(GLASS, "Liquid Glass Pack", "@n1ksly", 370));
         File[] dirs = root().listFiles(File::isDirectory);
         if (dirs == null) return out;
         for (File d : dirs) {
@@ -149,6 +173,7 @@ public final class IconPacks {
     }
 
     public static void delete(@NonNull String id) {
+        if (GLASS.equals(id) || id.isEmpty()) return;
         if (id.equals(YiliConfig.get(YiliConfig.ICON_PACK))) {
             YiliConfig.set(YiliConfig.ICON_PACK, "");
         }
@@ -194,7 +219,7 @@ public final class IconPacks {
     /** {@code base} wrapped so that drawables come from the active pack (or {@code base} itself). */
     @NonNull
     public static Resources wrap(@NonNull Resources base) {
-        if (!YiliConfig.isInitialized() || ApplicationLoader.applicationContext == null || activeIcons().isEmpty()) return base;
+        if (!YiliConfig.isInitialized() || ApplicationLoader.applicationContext == null || (!GLASS.equals(YiliConfig.get(YiliConfig.ICON_PACK)) && activeIcons().isEmpty())) return base;
         return IconResources.of(base);
     }
 }
