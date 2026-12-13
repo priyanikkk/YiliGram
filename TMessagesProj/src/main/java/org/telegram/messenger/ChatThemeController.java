@@ -9,6 +9,8 @@ import android.util.LongSparseArray;
 
 import androidx.annotation.Nullable;
 
+import com.exteragram.messenger.ExteraConfig;
+
 import org.telegram.messenger.wallpaper.WallpaperBitmapHolder;
 import org.telegram.messenger.wallpaper.WallpaperGiftPatternPosition;
 import org.telegram.messenger.wallpaper.pgm.PGMImage;
@@ -98,10 +100,8 @@ public class ChatThemeController extends BaseController {
             TLRPC.TL_chatThemeUniqueGift giftTheme = (TLRPC.TL_chatThemeUniqueGift) theme;
             if (!allChatGiftThemes.containsKey(giftTheme.gift.slug)) {
                 EmojiThemes emojiThemes = new EmojiThemes(currentAccount, giftTheme);
-                emojiThemes.initColors();
-                allChatGiftThemes.put(giftTheme.gift.slug, emojiThemes);
+                emojiThemes.initColors(() -> allChatGiftThemes.put(giftTheme.gift.slug, emojiThemes));
                 getMessagesStorage().putGiftChatTheme(theme);
-
             }
         }
     }
@@ -211,8 +211,7 @@ public class ChatThemeController extends BaseController {
         if (!TextUtils.isEmpty(key.giftSlug)) {
             EmojiThemes theme = allChatGiftThemes.get(key.giftSlug);
             if (theme != null) {
-                theme.initColors();
-                callback.onComplete(theme);
+                theme.initColors(() -> callback.onComplete(theme));
             } else {
                 callback.onComplete(null);
             }
@@ -224,8 +223,7 @@ public class ChatThemeController extends BaseController {
             public void onComplete(List<EmojiThemes> result) {
                 for (EmojiThemes theme : result) {
                     if (key.equals(theme.getThemeKey())) {
-                        theme.initColors();
-                        callback.onComplete(theme);
+                        theme.initColors(() -> callback.onComplete(theme));
                         return;
                     }
                 }
@@ -369,6 +367,10 @@ public class ChatThemeController extends BaseController {
     }
 
     public TLRPC.WallPaper getDialogWallpaper(long dialogId) {
+        if (!ExteraConfig.getCustomThemes()) {
+            return null;
+        }
+
         if (dialogId >= 0) {
             TLRPC.UserFull userFull = getMessagesController().getUserFull(dialogId);
             if (userFull != null) {
@@ -920,7 +922,7 @@ public class ChatThemeController extends BaseController {
         }
 
         for (EmojiThemes theme : result) {
-            theme.initColors();
+            theme.initColors(null);
         }
         return result;
     }

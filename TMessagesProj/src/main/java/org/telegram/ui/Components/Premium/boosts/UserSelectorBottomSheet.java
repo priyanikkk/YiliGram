@@ -923,7 +923,7 @@ public class UserSelectorBottomSheet extends BottomSheetWithRecyclerListView imp
             if (includeMyGiftsOption && type == TYPE_TRANSFER) {
                 if (myGiftsIcon == null) {
                     final Drawable drawable = getContext().getResources().getDrawable(R.drawable.filled_gift_send).mutate();
-                    drawable.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
+                    drawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider), PorterDuff.Mode.SRC_IN));
                     final CombinedDrawable icon = new CombinedDrawable(Theme.createCircleDrawable(dp(40), Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)), drawable);
                     icon.setIconSize(dp(24), dp(24));
                     myGiftsIcon = icon;
@@ -933,7 +933,7 @@ public class UserSelectorBottomSheet extends BottomSheetWithRecyclerListView imp
             if (includeTonOption && type == TYPE_TRANSFER && MessagesController.getInstance(currentAccount).config.walletAvailable.get()) {
                 if (myWalletIcon == null) {
                     final Drawable drawable = getContext().getResources().getDrawable(R.drawable.filled_wallet_move).mutate();
-                    drawable.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
+                    drawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider), PorterDuff.Mode.SRC_IN));
                     final CombinedDrawable icon = new CombinedDrawable(Theme.createCircleDrawable(dp(40), Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)), drawable);
                     icon.setIconSize(dp(24), dp(24));
                     myWalletIcon = icon;
@@ -949,7 +949,7 @@ public class UserSelectorBottomSheet extends BottomSheetWithRecyclerListView imp
                 }
                 items.add(Item.asCustomUser(4, myWalletIcon, getString(R.string.Gift2MoveToMyWallet), walletSubtitle));
             }
-            if (includeTonOption && type == TYPE_TRANSFER && !MessagesController.getInstance(currentAccount).config.walletAvailable.get()) {
+            if (includeTonOption && type == TYPE_TRANSFER) {
                 if (tonIcon == null) {
                     final Drawable drawable = getContext().getResources().getDrawable(R.drawable.fragment).mutate();
                     drawable.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
@@ -1071,7 +1071,7 @@ public class UserSelectorBottomSheet extends BottomSheetWithRecyclerListView imp
         }
         return (View view) -> {
             ItemOptions.makeOptions(container, resourcesProvider, (View) view.getParent())
-                .add(R.drawable.profile_discuss, LocaleController.getString(R.string.SendMessage), () -> {
+                .add(R.drawable.msg_discuss, LocaleController.getString(R.string.SendMessage), () -> {
                     if (user == null) return;
                     BaseFragment fragment = getBaseFragment();
                     if (fragment == null) {

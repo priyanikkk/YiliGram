@@ -45,15 +45,16 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
+
+import com.exteragram.messenger.profilecolor.debug.ProfileColorDebugActivity;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -115,7 +116,6 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     private int lastPage = 0;
     private boolean justCreated = false;
     private boolean startPressed = false;
-    private Drawable logoDrawable;
     private CharSequence[] titles;
     private String[] messages;
     private int currentViewPagerPage;
@@ -128,8 +128,6 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     private LocaleController.LocaleInfo localeInfo;
 
     private boolean destroyed;
-    private boolean materialIntro;
-    private ImageView materialHero;
 
     private boolean isOnLogout;
 
@@ -138,7 +136,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         MessagesController.getGlobalMainSettings().edit().putLong("intro_crashed_time", System.currentTimeMillis()).apply();
 
         titles = new CharSequence[]{
-                null,
+                LocaleController.getString(R.string.AppName),
                 LocaleController.getString(R.string.Page2Title),
                 LocaleController.getString(R.string.Page3Title),
                 LocaleController.getString(R.string.Page5Title),
@@ -158,16 +156,6 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
 
     @Override
     public View createView(Context context) {
-        materialIntro = com.yiligram.ui.YiliTopBar.enabled();
-        // YILI: YiliGram wordmark instead of the Telegram logo (Telegram API ToS 2.4).
-        logoDrawable = context.getResources().getDrawable(R.drawable.yili_wordmark).mutate();
-        final int logoHeight = dp(26.333f);
-        logoDrawable.setBounds(0, dp(8.666f), logoHeight * logoDrawable.getIntrinsicWidth() / logoDrawable.getIntrinsicHeight(), dp(8.666f) + logoHeight);
-        SpannableStringBuilder ssb = new SpannableStringBuilder(LocaleController.getString(R.string.Page1Title));
-        ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        if (!materialIntro) titles[0] = ssb;
-
-
         actionBar.setAddToContainer(false);
 
         ScrollView scrollView = new ScrollView(context);
@@ -184,25 +172,22 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
                 super.onLayout(changed, left, top, right, bottom);
 
-                if (!materialIntro) {
-                    int oneFourth = (bottom - top) / 4;
+                int oneFourth = (bottom - top) / 4;
 
-                    int y = (oneFourth * 3 - dp(275)) / 2;
-                    frameLayout2.layout(0, y, frameLayout2.getMeasuredWidth(), y + frameLayout2.getMeasuredHeight());
-                    y += dp(ICON_HEIGHT_DP);
-                    y += dp(122 + 17);
-                    int x = (getMeasuredWidth() - bottomPages.getMeasuredWidth()) / 2;
-                    bottomPages.layout(x, y, x + bottomPages.getMeasuredWidth(), y + bottomPages.getMeasuredHeight());
-                    viewPager.layout(0, 0, viewPager.getMeasuredWidth(), viewPager.getMeasuredHeight());
+                int y = (oneFourth * 3 - dp(275)) / 2;
+                frameLayout2.layout(0, y, frameLayout2.getMeasuredWidth(), y + frameLayout2.getMeasuredHeight());
+                y += dp(ICON_HEIGHT_DP);
+                y += dp(122 + 17);
+                int x = (getMeasuredWidth() - bottomPages.getMeasuredWidth()) / 2;
+                bottomPages.layout(x, y, x + bottomPages.getMeasuredWidth(), y + bottomPages.getMeasuredHeight());
+                viewPager.layout(0, 0, viewPager.getMeasuredWidth(), viewPager.getMeasuredHeight());
 
-                    y = oneFourth * 3 + (oneFourth - startMessagingButton.getMeasuredHeight()) / 2;
-                    x = (getMeasuredWidth() - startMessagingButton.getMeasuredWidth()) / 2;
-                    startMessagingButton.layout(x, y, x + startMessagingButton.getMeasuredWidth(), y + startMessagingButton.getMeasuredHeight());
-                    y -= dp(30);
-                    x = (getMeasuredWidth() - switchLanguageTextView.getMeasuredWidth()) / 2;
-                    switchLanguageTextView.layout(x, y - switchLanguageTextView.getMeasuredHeight(), x + switchLanguageTextView.getMeasuredWidth(), y);
-
-                }
+                y = oneFourth * 3 + (oneFourth - startMessagingButton.getMeasuredHeight()) / 2;
+                x = (getMeasuredWidth() - startMessagingButton.getMeasuredWidth()) / 2;
+                startMessagingButton.layout(x, y, x + startMessagingButton.getMeasuredWidth(), y + startMessagingButton.getMeasuredHeight());
+                y -= dp(30);
+                x = (getMeasuredWidth() - switchLanguageTextView.getMeasuredWidth()) / 2;
+                switchLanguageTextView.layout(x, y - switchLanguageTextView.getMeasuredHeight(), x + switchLanguageTextView.getMeasuredWidth(), y);
 
                 MarginLayoutParams marginLayoutParams = (MarginLayoutParams) themeFrameLayout.getLayoutParams();
                 int newTopMargin = dp(themeMargin) + (AndroidUtilities.isTablet() ? 0 : AndroidUtilities.statusBarHeight);
@@ -212,10 +197,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 }
             }
         };
-        if (!materialIntro) {
-            scrollView.addView(frameContainerView, LayoutHelper.createScroll(
-                    LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
-        }
+        scrollView.addView(frameContainerView, LayoutHelper.createScroll(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP));
 
         darkThemeDrawable = new RLottieDrawable(R.raw.sun, dp(28), dp(28), true, null);
         darkThemeDrawable.setPlayInDirectionOfCustomEndFrame(true);
@@ -232,8 +214,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             DialogsActivity.switchingTheme = true;
 
             // TODO: Generify this part, currently it's a clone of another theme switch toggle
-            String dayThemeName = materialIntro ? com.yiligram.bridge.ThemeBridge.THEME_LIGHT : "Blue";
-            String nightThemeName = materialIntro ? com.yiligram.bridge.ThemeBridge.THEME_DARK : "Night";
+            String dayThemeName = "Blue";
+            String nightThemeName = "Night";
 
             Theme.ThemeInfo themeInfo;
             boolean toDark;
@@ -258,31 +240,93 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             themeIconView.setContentDescription(LocaleController.getString(toDark ? R.string.AccDescrSwitchToDayTheme : R.string.AccDescrSwitchToNightTheme));
         });
 
-        LinearLayout materialFooter = null;
-        materialHero = null;
-        viewPager = null;
-        bottomPages = null;
-        if (materialIntro) {
-            LinearLayout column = new LinearLayout(context);
-            column.setOrientation(LinearLayout.VERTICAL);
-            frameContainerView.addView(column, LayoutHelper.createFrame(
-                    LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 24, 72, 24, 20));
+        frameLayout2 = new FrameLayout(context);
+        frameContainerView.addView(frameLayout2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 0, 78, 0, 0));
 
-            scrollView.addView(createMaterialWelcome(context), LayoutHelper.createScroll(
-                    LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
-            column.addView(scrollView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 0, 1f));
+        TextureView textureView = new TextureView(context);
+        frameLayout2.addView(textureView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_HEIGHT_DP, Gravity.CENTER));
+        textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+            @Override
+            public void onSurfaceTextureAvailable(@NonNull SurfaceTexture surface, int width, int height) {
+                if (eglThread == null && surface != null) {
+                    eglThread = new EGLThread(surface);
+                    eglThread.setSurfaceTextureSize(width, height);
+                    eglThread.postRunnable(()->{
+                        float time = (System.currentTimeMillis() - currentDate) / 1000.0f;
+                        Intro.setPage(currentViewPagerPage);
+                        Intro.setDate(time);
+                        Intro.onDrawFrame(0);
+                        if (eglThread != null && eglThread.isAlive() && eglThread.eglDisplay != null && eglThread.eglSurface != null) {
+                            try {
+                                eglThread.egl10.eglSwapBuffers(eglThread.eglDisplay, eglThread.eglSurface);
+                            } catch (Exception ignored) {} // If display or surface already destroyed
+                        }
+                    });
+                    eglThread.postRunnable(eglThread.drawRunnable);
+                }
+            }
 
-            materialFooter = new LinearLayout(context);
-            materialFooter.setOrientation(LinearLayout.VERTICAL);
-            materialFooter.setGravity(Gravity.CENTER_HORIZONTAL);
-            column.addView(materialFooter, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-        } else {
-            frameLayout2 = new FrameLayout(context);
-            frameContainerView.addView(frameLayout2, LayoutHelper.createFrame(
-                    LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 0, 78, 0, 0));
-            setupIntroTextures(context);
-            setupIntroPager(context);
-        }
+            @Override
+            public void onSurfaceTextureSizeChanged(@NonNull SurfaceTexture surface, final int width, final int height) {
+                if (eglThread != null) {
+                    eglThread.setSurfaceTextureSize(width, height);
+                }
+            }
+
+            @Override
+            public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture surface) {
+                if (eglThread != null) {
+                    eglThread.shutdown();
+                    eglThread = null;
+                }
+                return true;
+            }
+
+            @Override
+            public void onSurfaceTextureUpdated(@NonNull SurfaceTexture surface) {
+
+            }
+        });
+
+        viewPager = new ViewPager(context);
+        viewPager.setAdapter(new IntroAdapter());
+        viewPager.setPageMargin(0);
+        viewPager.setOffscreenPageLimit(1);
+        frameContainerView.addView(viewPager, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        viewPager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
+            @Override
+            public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
+                bottomPages.setPageOffset(position, positionOffset);
+
+                float width = viewPager.getMeasuredWidth();
+                if (width == 0) {
+                    return;
+                }
+                float offset = (position * width + positionOffsetPixels - currentViewPagerPage * width) / width;
+                Intro.setScrollOffset(offset);
+            }
+
+            @Override
+            public void onPageSelected(int i) {
+                currentViewPagerPage = i;
+            }
+
+            @Override
+            public void onPageScrollStateChanged(int i) {
+                if (i == ViewPager.SCROLL_STATE_DRAGGING) {
+                    dragging = true;
+                    startDragX = viewPager.getCurrentItem() * viewPager.getMeasuredWidth();
+                } else if (i == ViewPager.SCROLL_STATE_IDLE || i == ViewPager.SCROLL_STATE_SETTLING) {
+                    if (dragging) {
+                        justEndDragging = true;
+                        dragging = false;
+                    }
+                    if (lastPage != viewPager.getCurrentItem()) {
+                        lastPage = viewPager.getCurrentItem();
+                    }
+                }
+            }
+        });
 
         startMessagingButtonBackground = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, null);
         startMessagingButton = new TextView(context) {
@@ -309,16 +353,14 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             protected void onDraw(Canvas canvas) {
                 super.onDraw(canvas);
                 AndroidUtilities.rectTmp.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
-                if (!materialIntro) {
-                    cellFlickerDrawable.draw(canvas, AndroidUtilities.rectTmp, getMeasuredHeight() / 2f, null);
-                    invalidate();
-                }
+                cellFlickerDrawable.draw(canvas, AndroidUtilities.rectTmp, getMeasuredHeight() / 2f, null);
+                invalidate();
             }
 
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 int size = MeasureSpec.getSize(widthMeasureSpec);
-                if (size > dp(320)) {
+                if (size > dp(260)) {
                     super.onMeasure(MeasureSpec.makeMeasureSpec(dp(320), MeasureSpec.EXACTLY), heightMeasureSpec);
                 } else {
                     super.onMeasure(widthMeasureSpec, heightMeasureSpec);
@@ -329,17 +371,9 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         startMessagingButton.setText(LocaleController.getString(R.string.StartMessaging));
         startMessagingButton.setGravity(Gravity.CENTER);
         startMessagingButton.setTypeface(AndroidUtilities.bold());
-        startMessagingButton.setTextSize(materialIntro ? TypedValue.COMPLEX_UNIT_SP : TypedValue.COMPLEX_UNIT_DIP, 15);
-        if (materialFooter != null) {
-            startMessagingButton.setMinHeight(dp(56));
-            startMessagingButton.setPadding(dp(16), dp(8), dp(16), dp(8));
-            materialFooter.addView(startMessagingButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT,
-                    LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 8, 0, 0));
-        } else {
-            startMessagingButton.setPadding(dp(34), 0, dp(34), 0);
-            frameContainerView.addView(startMessagingButton, LayoutHelper.createFrame(
-                    LayoutHelper.MATCH_PARENT, 48, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 16, 0, 16, 76));
-        }
+        startMessagingButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        startMessagingButton.setPadding(dp(34), 0, dp(34), 0);
+        frameContainerView.addView(startMessagingButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 16, 0, 16, 76));
         startMessagingButton.setOnClickListener(view -> {
             if (startPressed) {
                 return;
@@ -350,24 +384,13 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             destroyed = true;
         });
 
-        if (viewPager != null) {
-            bottomPages = new BottomPagesView(context, viewPager, titles.length);
-            frameContainerView.addView(bottomPages, LayoutHelper.createFrame(
-                    66, 5, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, ICON_HEIGHT_DP + 200, 0, 0));
-        }
+        bottomPages = new BottomPagesView(context, viewPager, 6);
+        frameContainerView.addView(bottomPages, LayoutHelper.createFrame(66, 5, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, ICON_HEIGHT_DP + 200, 0, 0));
 
         switchLanguageTextView = new TextView(context);
         switchLanguageTextView.setGravity(Gravity.CENTER);
-        switchLanguageTextView.setTextSize(materialIntro ? TypedValue.COMPLEX_UNIT_SP : TypedValue.COMPLEX_UNIT_DIP, 16);
-        if (materialFooter != null) {
-            switchLanguageTextView.setMinHeight(dp(48));
-            switchLanguageTextView.setVisibility(View.GONE);
-            materialFooter.addView(switchLanguageTextView, LayoutHelper.createLinear(
-                    LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 8, 0, 0));
-        } else {
-            frameContainerView.addView(switchLanguageTextView, LayoutHelper.createFrame(
-                    LayoutHelper.WRAP_CONTENT, 30, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 20));
-        }
+        switchLanguageTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        frameContainerView.addView(switchLanguageTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 30, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 20));
         switchLanguageTextView.setOnClickListener(v -> {
             if (startPressed || localeInfo == null) {
                 return;
@@ -396,8 +419,11 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         });
 
         frameContainerView.addView(themeFrameLayout, LayoutHelper.createFrame(64, 64, Gravity.TOP | Gravity.RIGHT, 0, themeMargin, themeMargin, 0));
+        if (BuildVars.DEBUG_VERSION) {
+            ProfileColorDebugActivity.addEntry(this, frameContainerView, themeFrameLayout);
+        }
 
-        fragmentView = materialIntro ? frameContainerView : scrollView;
+        fragmentView = scrollView;
 
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.suggestedLangpack);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.configLoaded);
@@ -416,9 +442,12 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     public void onResume() {
         super.onResume();
         if (justCreated) {
-            if (viewPager != null) {
-                lastPage = LocaleController.isRTL ? titles.length - 1 : 0;
-                viewPager.setCurrentItem(lastPage);
+            if (LocaleController.isRTL) {
+                viewPager.setCurrentItem(6);
+                lastPage = 6;
+            } else {
+                viewPager.setCurrentItem(0);
+                lastPage = 0;
             }
             justCreated = false;
         }
@@ -496,7 +525,6 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                     AndroidUtilities.runOnUIThread(() -> {
                         if (!destroyed) {
                             switchLanguageTextView.setText(string.value);
-                            switchLanguageTextView.setVisibility(View.VISIBLE);
                             SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                             preferences.edit().putString("language_showed2", finalSystemLang.toLowerCase()).apply();
                         }
@@ -526,133 +554,6 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             return set;
         }
         return null;
-    }
-
-    private LinearLayout createMaterialWelcome(Context context) {
-        LinearLayout content = new LinearLayout(context);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setGravity(Gravity.CENTER);
-        content.setPadding(0, dp(12), 0, dp(12));
-        final boolean compact = context.getResources().getConfiguration().screenHeightDp < 480;
-        final int heroSize = compact ? 76 : 112;
-        final int heroPadding = dp(compact ? 20 : 30);
-
-        materialHero = new ImageView(context);
-        materialHero.setImageResource(R.mipmap.ic_launcher);
-        materialHero.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        materialHero.setPadding(heroPadding, heroPadding, heroPadding, heroPadding);
-        materialHero.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        content.addView(materialHero, LayoutHelper.createLinear(
-                heroSize, heroSize, Gravity.CENTER_HORIZONTAL, 0, 0, 0, compact ? 12 : 24));
-
-        TextView title = new TextView(context);
-        title.setText(LocaleController.getString(R.string.AppName));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, compact ? 28 : 36);
-        title.setTypeface(AndroidUtilities.bold());
-        title.setGravity(Gravity.CENTER);
-        ThemeBind.textColor(title, Theme.key_windowBackgroundWhiteBlackText);
-        content.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-        TextView description = new TextView(context);
-        description.setText(LocaleController.getString(R.string.YiliMaterialWelcome));
-        description.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        description.setGravity(Gravity.CENTER);
-        ThemeBind.textColor(description, Theme.key_windowBackgroundWhiteGrayText);
-        content.addView(description, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT,
-                LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 12, 0, 0));
-        return content;
-    }
-
-    private void setupIntroPager(Context context) {
-        viewPager = new ViewPager(context);
-
-        viewPager.setAdapter(new IntroAdapter());
-        viewPager.setPageMargin(0);
-        viewPager.setOffscreenPageLimit(1);
-        frameContainerView.addView(viewPager, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-        viewPager.addOnPageChangeListener(new ViewPager.OnPageChangeListener() {
-            @Override
-            public void onPageScrolled(int position, float positionOffset, int positionOffsetPixels) {
-                bottomPages.setPageOffset(position, positionOffset);
-
-                float width = viewPager.getMeasuredWidth();
-                if (width == 0) {
-                    return;
-                }
-                float offset = (position * width + positionOffsetPixels - currentViewPagerPage * width) / width;
-                Intro.setScrollOffset(offset);
-            }
-
-            @Override
-            public void onPageSelected(int i) {
-                currentViewPagerPage = i;
-            }
-
-            @Override
-            public void onPageScrollStateChanged(int i) {
-                if (i == ViewPager.SCROLL_STATE_DRAGGING) {
-                    dragging = true;
-                    startDragX = viewPager.getCurrentItem() * viewPager.getMeasuredWidth();
-                } else if (i == ViewPager.SCROLL_STATE_IDLE || i == ViewPager.SCROLL_STATE_SETTLING) {
-                    if (dragging) {
-                        justEndDragging = true;
-                        dragging = false;
-                    }
-                    if (lastPage != viewPager.getCurrentItem()) {
-                        lastPage = viewPager.getCurrentItem();
-                    }
-                }
-            }
-        });
-
-    }
-
-    private void setupIntroTextures(Context context) {
-        TextureView textureView = new TextureView(context);
-        frameLayout2.addView(textureView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_HEIGHT_DP, Gravity.CENTER));
-        textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
-            @Override
-            public void onSurfaceTextureAvailable(@NonNull SurfaceTexture surface, int width, int height) {
-                if (eglThread == null && surface != null) {
-                    eglThread = new EGLThread(surface);
-                    eglThread.setSurfaceTextureSize(width, height);
-                    eglThread.postRunnable(()->{
-                        float time = (System.currentTimeMillis() - currentDate) / 1000.0f;
-                        Intro.setPage(currentViewPagerPage);
-                        Intro.setDate(time);
-                        Intro.onDrawFrame(0);
-                        if (eglThread != null && eglThread.isAlive() && eglThread.eglDisplay != null && eglThread.eglSurface != null) {
-                            try {
-                                eglThread.egl10.eglSwapBuffers(eglThread.eglDisplay, eglThread.eglSurface);
-                            } catch (Exception ignored) {} // If display or surface already destroyed
-                        }
-                    });
-                    eglThread.postRunnable(eglThread.drawRunnable);
-                }
-            }
-
-            @Override
-            public void onSurfaceTextureSizeChanged(@NonNull SurfaceTexture surface, final int width, final int height) {
-                if (eglThread != null) {
-                    eglThread.setSurfaceTextureSize(width, height);
-                }
-            }
-
-            @Override
-            public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture surface) {
-                if (eglThread != null) {
-                    eglThread.shutdown();
-                    eglThread = null;
-                }
-                return true;
-            }
-
-            @Override
-            public void onSurfaceTextureUpdated(@NonNull SurfaceTexture surface) {
-
-            }
-        });
-
     }
 
     private class IntroAdapter extends PagerAdapter {
@@ -687,7 +588,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             };
 
             ThemeBind.textColor(headerTextView, Theme.key_windowBackgroundWhiteBlackText);
-            headerTextView.setTextSize(TypedValue.COMPLEX_UNIT_SP, materialIntro ? 36 : 26);
+            headerTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26);
             headerTextView.setTypeface(AndroidUtilities.bold());
             headerTextView.setGravity(Gravity.CENTER);
             frameLayout.addView(headerTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 18, 244, 18, 0));
@@ -695,6 +596,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             ThemeBind.textColor(messageTextView, Theme.key_windowBackgroundWhiteBlackText);
             messageTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
             messageTextView.setLineSpacing(dpf2(2.33f), 1f);
+            messageTextView.setTypeface(AndroidUtilities.regular());
             messageTextView.setGravity(Gravity.CENTER);
             frameLayout.addView(messageTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 16, 286, 16, 0));
 
@@ -889,11 +791,11 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             loadTexture(R.drawable.intro_powerful_star, 18);
             loadTexture(R.drawable.intro_private_door, 19);
             loadTexture(R.drawable.intro_private_screw, 20);
-            loadTexture(R.drawable.intro_tg_plane, 21);
+            loadTexture(R.drawable.intro_etg_arrow, 21);
             loadTexture(v -> {
                 Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                paint.setColor(0xFF2B2722); // YILI: YiliGram icon graphite (see tools/branding), not themed
-                int size = dp(ICON_HEIGHT_DP);
+                paint.setColor(ContextCompat.getColor(ApplicationLoader.applicationContext, R.color.ic_background));
+                int size = AndroidUtilities.dp(ICON_HEIGHT_DP);
                 Bitmap bm = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
                 Canvas c = new Canvas(bm);
                 c.drawCircle(size / 2f, size / 2f, size / 2f, paint);
@@ -1060,16 +962,13 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     }
 
     private void updateColors(boolean fromTheme) {
-        applyWelcomeButtonColors(getThemedColor(Theme.key_featuredStickers_addButton),
-                getThemedColor(Theme.key_featuredStickers_addButton2));
-        logoDrawable.setColorFilter(Theme.multAlpha(getThemedColor(Theme.key_actionBarDefaultTitle), 0.9f), PorterDuff.Mode.MULTIPLY);
-        updateMaterialHeroColors();
+        startMessagingButtonBackground.setColors(new int[]{getThemedColor(Theme.key_featuredStickers_addButton), getThemedColor(Theme.key_featuredStickers_addButton2)});
         fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
         switchLanguageTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4));
         startMessagingButton.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
         startMessagingButton.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(24), Color.TRANSPARENT, Theme.getColor(Theme.key_featuredStickers_addButtonPressed)));
         darkThemeDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_featuredStickers_addButton), PorterDuff.Mode.SRC_IN));
-        if (bottomPages != null) bottomPages.invalidate();
+        bottomPages.invalidate();
         glTexturesColor = Theme.getColor(Theme.key_windowBackgroundWhite);
         if (fromTheme) {
             if (eglThread != null) {
@@ -1083,7 +982,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                     Intro.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
                 });
             }
-            for (int i = 0; viewPager != null && i < viewPager.getChildCount(); i++) {
+            for (int i = 0; i < viewPager.getChildCount(); i++) {
                 View ch = viewPager.getChildAt(i);
                 TextView headerTextView = ch.findViewWithTag(pagerHeaderTag);
                 headerTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
@@ -1101,27 +1000,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         }
     };
 
-    private void applyWelcomeButtonColors(int first, int second) {
-        startMessagingButtonBackground.setOrientation(materialIntro
-                ? GradientDrawable.Orientation.TL_BR : GradientDrawable.Orientation.LEFT_RIGHT);
-        startMessagingButtonBackground.setColors(new int[] { first, second });
-        if (materialIntro) {
-            startMessagingButtonBackground.setStroke(dp(1), 0x65FFFFFF);
-        }
-    }
-
-    private void updateMaterialHeroColors() {
-        if (materialHero == null) return;
-        final com.yiligram.design.color.YiliColorScheme colors = com.yiligram.design.YiliTheme.colors();
-        materialHero.setBackground(com.yiligram.ui.YiliGlass.shadedSurface(
-                getThemedColor(Theme.key_windowBackgroundWhite),
-                colors.get(com.yiligram.design.color.ColorRole.PRIMARY), 36, Theme.isCurrentThemeDark()));
-        materialHero.setElevation(dp(6));
-        materialHero.clearColorFilter();
-    }
-
     // last colors applied by onThemeColorsChanged(): avoids per-frame allocations
-    private int lastButtonColor1, lastButtonColor2, lastLogoColor, lastDarkThemeColor;
+    private int lastButtonColor1, lastButtonColor2, lastDarkThemeColor;
 
     @Override
     public void onThemeColorsChanged() {
@@ -1134,13 +1014,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             if (startMessagingButtonBackground != null && (buttonColor1 != lastButtonColor1 || buttonColor2 != lastButtonColor2)) {
                 lastButtonColor1 = buttonColor1;
                 lastButtonColor2 = buttonColor2;
-                applyWelcomeButtonColors(buttonColor1, buttonColor2);
-            }
-            final int logoColor = Theme.multAlpha(getThemedColor(Theme.key_actionBarDefaultTitle), 0.9f);
-            if (logoDrawable != null && logoColor != lastLogoColor) {
-                lastLogoColor = logoColor;
-                logoDrawable.setColorFilter(logoColor, PorterDuff.Mode.MULTIPLY);
-                updateMaterialHeroColors();
+                startMessagingButtonBackground.setColors(new int[]{buttonColor1, buttonColor2});
             }
             fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
             if (switchLanguageTextView != null) {
@@ -1207,5 +1081,10 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     public boolean isLightStatusBar() {
         int color = Theme.getColor(Theme.key_windowBackgroundWhite, null, true);
         return ColorUtils.calculateLuminance(color) > 0.7f;
+    }
+
+    @Override
+    public int getNavigationBarColor() {
+        return getThemedColor(Theme.key_windowBackgroundWhite);
     }
 }

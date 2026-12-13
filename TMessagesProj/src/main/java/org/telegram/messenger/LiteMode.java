@@ -7,6 +7,7 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.os.BatteryManager;
 import android.os.Build;
+import android.os.PowerManager;
 import android.os.SystemClock;
 
 import androidx.annotation.RequiresApi;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
 
+import me.vkryl.core.BitwiseUtils;
 
 public class LiteMode {
 
@@ -94,6 +96,7 @@ public class LiteMode {
     private static int BATTERY_HIGH = 10;
 
     private static int powerSaverLevel;
+    private static boolean powerSaverFollowSystem;
     private static boolean lastPowerSaverApplied;
 
     private static int value;
@@ -108,7 +111,14 @@ public class LiteMode {
             loadPreference();
         }
         if (!ignorePowerSaving) {
-            if (powerSaverLevel > 0 && isBatteryLow(getBatteryLevel())) {
+            if (powerSaverFollowSystem) {
+                if (isSystemPowerSaveMode()) {
+                    if (!lastPowerSaverApplied) {
+                        onPowerSaverApplied(lastPowerSaverApplied = true);
+                    }
+                    return PRESET_POWER_SAVER;
+                }
+            } else if (powerSaverLevel > 0 && isBatteryLow(getBatteryLevel())) {
                 if (!lastPowerSaverApplied) {
                     onPowerSaverApplied(lastPowerSaverApplied = true);
                 }
@@ -183,7 +193,9 @@ public class LiteMode {
     public static void registerBatteryReceiver() {
         try {
             // ACTION_BATTERY_CHANGED is sticky, the current state is returned right away
-            final Intent intent = ApplicationLoader.applicationContext.registerReceiver(new BatteryReceiver(), new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            final IntentFilter filter = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
+            filter.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
+            final Intent intent = ApplicationLoader.applicationContext.registerReceiver(new BatteryReceiver(), filter);
             onBatteryChanged(intent);
         } catch (Throwable e) {
             FileLog.e(e);
@@ -335,22 +347,20 @@ public class LiteMode {
 
         int prevValue = value;
         value = preferences.getInt("lite_mode6", defaultValue);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && SharedConfig.canBlurChat()
-                && !preferences.getBoolean("yili_liquid_glass_default", false)) {
-            if (!preferences.contains("lite_mode6") || (value & FLAG_CHAT_BLUR) != 0) {
-                value |= FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS;
-            }
-            preferences.edit().putInt("lite_mode6", value).putBoolean("yili_liquid_glass_default", true).apply();
-        }
         if (loaded) {
             onFlagsUpdate(prevValue, value);
         }
         powerSaverLevel = preferences.getInt("lite_mode_battery_level", batteryDefaultValue);
+        powerSaverFollowSystem = preferences.getBoolean("lite_mode_battery_follow_system", false);
         loaded = true;
     }
 
     public static void savePreference() {
-        MessagesController.getGlobalMainSettings().edit().putInt("lite_mode6", value).putInt("lite_mode_battery_level", powerSaverLevel).apply();
+        MessagesController.getGlobalMainSettings().edit()
+            .putInt("lite_mode6", value)
+            .putInt("lite_mode_battery_level", powerSaverLevel)
+            .putBoolean("lite_mode_battery_follow_system", powerSaverFollowSystem)
+            .apply();
     }
 
     public static int getPowerSaverLevel() {
@@ -362,6 +372,20 @@ public class LiteMode {
 
     public static void setPowerSaverLevel(int value) {
         powerSaverLevel = MathUtils.clamp(value, 0, 100);
+        savePreference();
+
+        getValue(false);
+    }
+
+    public static boolean isPowerSaverFollowSystem() {
+        if (!loaded) {
+            loadPreference();
+        }
+        return powerSaverFollowSystem;
+    }
+
+    public static void setPowerSaverFollowSystem(boolean followSystem) {
+        powerSaverFollowSystem = followSystem;
         savePreference();
 
         // check power saver applied
@@ -381,9 +405,7 @@ public class LiteMode {
         }
         if (onPowerSaverAppliedListeners != null) {
             AndroidUtilities.runOnUIThread(() -> {
-                Iterator<Utilities.Callback<Boolean>> i = onPowerSaverAppliedListeners.iterator();
-                while (i.hasNext()) {
-                    Utilities.Callback<Boolean> callback = i.next();
+                for (Utilities.Callback<Boolean> callback : onPowerSaverAppliedListeners) {
                     if (callback != null) {
                         callback.run(powerSaverApplied);
                     }
@@ -403,9 +425,14 @@ public class LiteMode {
         if ((changedFlags & FLAG_CHAT_BACKGROUND) > 0) {
             Theme.reloadWallpaper(true);
         }
-        if (((oldValue ^ newValue) & (FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS)) != 0) {
+        if (BitwiseUtils.hasFlag(changedFlags, FLAG_CHAT_BLUR) || BitwiseUtils.hasFlag(changedFlags, FLAG_LIQUID_GLASS)) {
             GlassEngine.getCurrentGlassSettings();
         }
+    }
+
+    private static boolean isSystemPowerSaveMode() {
+        PowerManager powerManager = (PowerManager) ApplicationLoader.applicationContext.getSystemService(Context.POWER_SERVICE);
+        return powerManager != null && powerManager.isPowerSaveMode();
     }
 
     private static HashSet<Utilities.Callback<Boolean>> onPowerSaverAppliedListeners;
@@ -426,6 +453,9 @@ public class LiteMode {
         @Override
         public void onReceive(Context context, Intent intent) {
             onBatteryChanged(intent);
+            if (PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(intent.getAction())) {
+                getValue();
+            }
         }
     }
 }

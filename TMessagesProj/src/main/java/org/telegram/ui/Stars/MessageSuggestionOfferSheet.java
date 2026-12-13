@@ -531,7 +531,7 @@ public class MessageSuggestionOfferSheet extends BottomSheet {
                     LocaleController.formatString(R.string.PostSuggestionsOfferStars, isTon ? inputAmount.asDecimalString() :
                         LocaleController.formatNumber(inputAmount.asDecimal(), ',')),
                     isTon ? spanRefTon: spanRefStars
-                )), animated);
+                ), resourcesProvider), animated);
             } else {
                 buttonView.setText(LocaleController.getString(R.string.PostSuggestionsOfferForFree), animated);
             }

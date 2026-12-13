@@ -1,40 +1,34 @@
 package org.telegram.messenger.camera;
 
-import android.annotation.TargetApi;
 import android.content.Context;
 import android.graphics.ImageFormat;
 import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
+import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CameraMetadata;
-import android.hardware.camera2.CaptureFailure;
 import android.hardware.camera2.CaptureRequest;
-import android.hardware.camera2.CaptureResult;
-import android.hardware.camera2.TotalCaptureResult;
 import android.hardware.camera2.params.StreamConfigurationMap;
 import android.media.Image;
 import android.media.ImageReader;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
-import android.util.Log;
 import android.util.Range;
 import android.util.Size;
-import android.util.SizeF;
 import android.view.Surface;
 import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.RequiresApi;
+
+import com.exteragram.messenger.ExteraConfig;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
-import org.telegram.messenger.MessagesController;
-import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 
 import java.io.File;
@@ -47,7 +41,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-@TargetApi(Build.VERSION_CODES.LOLLIPOP)
 public class Camera2Session {
 
     private boolean isError;
@@ -73,6 +66,7 @@ public class Camera2Session {
     private Rect sensorSize;
     private float maxZoom = 1f;
     private float currentZoom = 1f;
+    private volatile int recordingFrameRate = 30;
 
     private final Size previewSize;
 
@@ -89,14 +83,12 @@ public class Camera2Session {
         String cameraId = null;
         try {
             String[] cameraIds = cameraManager.getCameraIdList();
-            for (int i = 0; i < cameraIds.length; ++i) {
-                final String id = cameraIds[i];
+            for (final String id : cameraIds) {
                 CameraCharacteristics characteristics = cameraManager.getCameraCharacteristics(id);
-                if (characteristics == null) continue;
                 if (characteristics.get(CameraCharacteristics.LENS_FACING) != (front ? CameraCharacteristics.LENS_FACING_FRONT : CameraCharacteristics.LENS_FACING_BACK)) {
                     continue;
                 }
-                StreamConfigurationMap confMap = (StreamConfigurationMap) characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+                StreamConfigurationMap confMap = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
                 Size pixelSize = characteristics.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE);
                 float cameraAspectRatio = pixelSize == null ? 0 : (float) pixelSize.getWidth() / pixelSize.getHeight();
                 if ((viewWidth / (float) viewHeight >= 1f) != (cameraAspectRatio >= 1f)) {
@@ -119,7 +111,7 @@ public class Camera2Session {
             FileLog.e(e);
         }
 
-        if (cameraId == null || bestSize == null) {
+        if (cameraId == null) {
             return null;
         }
         return new Camera2Session(context, front, cameraId, bestSize);
@@ -408,6 +400,36 @@ public class Camera2Session {
         return 1f;
     }
 
+    public Range<Integer>[] getAvailableFpsRanges() {
+        if (cameraCharacteristics == null) {
+            return null;
+        }
+        return cameraCharacteristics.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES);
+    }
+
+    public int getRecordingFrameRate() {
+        return recordingFrameRate;
+    }
+
+    private Range<Integer> selectExtendedFpsRange() {
+        Range<Integer>[] ranges = getAvailableFpsRanges();
+        Range<Integer> best = null;
+        if (ranges != null) {
+            for (Range<Integer> range : ranges) {
+                if (range == null || range.getLower() > 60 || range.getUpper() != 60) {
+                    continue;
+                }
+                if (range.getLower() == 60 && range.getUpper() == 60) {
+                    return range;
+                }
+                if (best == null || range.getLower() > best.getLower() || range.getLower().equals(best.getLower()) && range.getUpper() < best.getUpper()) {
+                    best = range;
+                }
+            }
+        }
+        return best;
+    }
+
     public int getPreviewWidth() {
         return previewSize.getWidth();
     }
@@ -519,8 +541,20 @@ public class Camera2Session {
             captureRequestBuilder.set(CaptureRequest.FLASH_MODE, flashing ? (recordingVideo ? CaptureRequest.FLASH_MODE_TORCH : CaptureRequest.FLASH_MODE_SINGLE) : CaptureRequest.FLASH_MODE_OFF);
 
             if (recordingVideo) {
-                captureRequestBuilder.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, new Range<Integer>(30, 60));
-                captureRequestBuilder.set(CaptureRequest.CONTROL_CAPTURE_INTENT, CaptureRequest.CONTROL_CAPTURE_INTENT_VIDEO_RECORD);
+                captureRequestBuilder.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON);
+                recordingFrameRate = 30;
+                if (ExteraConfig.getExtendedFramesPerSecond()) {
+                    Range<Integer> range = selectExtendedFpsRange();
+                    if (range != null) {
+                        captureRequestBuilder.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, range);
+                        captureRequestBuilder.set(CaptureRequest.CONTROL_CAPTURE_INTENT, CaptureRequest.CONTROL_CAPTURE_INTENT_VIDEO_RECORD);
+                        recordingFrameRate = 60;
+                    }
+                }
+                if (ExteraConfig.getCameraStabilization()) {
+                    chooseStabilizationMode(captureRequestBuilder);
+                }
+                chooseFocusMode(captureRequestBuilder);
             }
 
             if (sensorSize != null && Math.abs(currentZoom - 1f) >= 0.01f) {
@@ -540,6 +574,7 @@ public class Camera2Session {
             captureRequestBuilder.addTarget(surface);
             captureSession.setRepeatingRequest(captureRequestBuilder.build(), null, handler);
         } catch (Exception e) {
+            recordingFrameRate = 30;
             FileLog.e("Camera2Sessions setRepeatingRequest error in updateCaptureRequest", e);
         }
     }
@@ -594,6 +629,50 @@ public class Camera2Session {
         }
     }
 
+    private void chooseStabilizationMode(CaptureRequest.Builder captureRequestBuilder) {
+        final int[] availableOpticalStabilization = cameraCharacteristics.get(
+                CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION);
+        if (availableOpticalStabilization != null) {
+            for (int mode : availableOpticalStabilization) {
+                if (mode == CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON) {
+                    captureRequestBuilder.set(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+                            CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON);
+                    captureRequestBuilder.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
+                            CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_OFF);
+                    FileLog.d("Using optical stabilization.");
+                    return;
+                }
+            }
+        }
+        // If no optical mode is available, try software.
+        final int[] availableVideoStabilization = cameraCharacteristics.get(
+                CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES);
+        for (int mode : availableVideoStabilization) {
+            if (mode == CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_ON) {
+                captureRequestBuilder.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
+                        CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_ON);
+                captureRequestBuilder.set(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+                        CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_OFF);
+                FileLog.d("Using video stabilization.");
+                return;
+            }
+        }
+        FileLog.d("Stabilization not available.");
+    }
+
+    private void chooseFocusMode(CaptureRequest.Builder captureRequestBuilder) {
+        final int[] availableFocusModes =
+                cameraCharacteristics.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES);
+        for (int mode : availableFocusModes) {
+            if (mode == CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO) {
+                captureRequestBuilder.set(
+                        CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO);
+                FileLog.d("Using continuous video auto-focus.");
+                return;
+            }
+        }
+        FileLog.d("Auto-focus is not available.");
+    }
 
     public static Size chooseOptimalSize(Size[] choices, int width, int height, boolean notBigger) {
         List<Size> bigEnoughWithAspectRatio = new ArrayList<>(choices.length);
@@ -626,4 +705,35 @@ public class Camera2Session {
         }
     }
 
+    public boolean isTorchAvailable(boolean isFront) {
+        String cameraId = findCameraId(isFront);
+        if (cameraId != null) {
+            try {
+                CameraCharacteristics characteristics = cameraManager.getCameraCharacteristics(cameraId);
+                return Boolean.TRUE.equals(characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE));
+            } catch (CameraAccessException e) {
+                FileLog.e(e);
+            }
+        }
+        return false;
+    }
+
+    private String findCameraId(boolean isFront) {
+        try {
+            for (String cameraId : cameraManager.getCameraIdList()) {
+                CameraCharacteristics characteristics = cameraManager.getCameraCharacteristics(cameraId);
+                Integer facing = characteristics.get(CameraCharacteristics.LENS_FACING);
+                if (facing != null) {
+                    if (isFront && facing == CameraCharacteristics.LENS_FACING_FRONT) {
+                        return cameraId;
+                    } else if (!isFront && facing == CameraCharacteristics.LENS_FACING_BACK) {
+                        return cameraId;
+                    }
+                }
+            }
+        } catch (CameraAccessException e) {
+            FileLog.e(e);
+        }
+        return null;
+    }
 }

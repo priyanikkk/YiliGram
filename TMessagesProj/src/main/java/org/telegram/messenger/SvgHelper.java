@@ -458,6 +458,29 @@ public class SvgHelper {
         }
     }
 
+    public static Bitmap getBitmap(InputStream stream, int width, int height, Integer color, float scale) {
+        if (stream == null) {
+            return null;
+        }
+        try (stream) {
+            try {
+                SAXParserFactory spf = SAXParserFactory.newInstance();
+                SAXParser sp = spf.newSAXParser();
+                XMLReader xr = sp.getXMLReader();
+                SVGHandler handler = new SVGHandler(width, height, color, false, scale);
+                xr.setContentHandler(handler);
+                xr.parse(new InputSource(stream));
+                return handler.getBitmap();
+            } catch (Exception e) {
+                FileLog.e(e);
+                return null;
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        return null;
+    }
+
     public static Bitmap getBitmap(InputStream stream, int width, int height, boolean white) {
         try {
             SAXParserFactory spf = SAXParserFactory.newInstance();

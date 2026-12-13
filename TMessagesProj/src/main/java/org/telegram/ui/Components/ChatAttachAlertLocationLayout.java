@@ -600,7 +600,7 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
                 animatorSet.setDuration(200);
                 animatorSet.playTogether(ObjectAnimator.ofFloat(markerImageView, View.TRANSLATION_Y, markerTop - AndroidUtilities.dp(10)));
                 animatorSet.start();
-            } else if (ev.getAction() == MotionEvent.ACTION_UP) {
+            } else if (ev.getAction() == MotionEvent.ACTION_UP || ev.getAction() == MotionEvent.ACTION_CANCEL) {
                 if (animatorSet != null) {
                     animatorSet.cancel();
                 }
@@ -799,6 +799,12 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
     @Override
     public void onHide() {
         searchItem.setVisibility(GONE);
+        onResumeCalled = false;
+    }
+
+    @Override
+    public void onHidden() {
+        onPause();
     }
 
     @Override
@@ -1505,6 +1511,10 @@ public class ChatAttachAlertLocationLayout extends ChatAttachAlert.AttachAlertLa
 
     @Override
     public void onResume() {
+        if (!parentAlert.isShowing() || getVisibility() != VISIBLE || getParent() == null) {
+            onResumeCalled = false;
+            return;
+        }
         if (mapView != null && mapsInitialized) {
             try {
                 mapView.onResume();

@@ -1,138 +1,110 @@
-# YiliGram
+# YiliGram for Android 0.4.0
 
-YiliGram is an **unofficial** Telegram client for Android, based on the official
-[Telegram for Android](https://github.com/DrKLO/Telegram) source code. It uses the
-[Telegram API](https://core.telegram.org/api) but is not affiliated with or endorsed by Telegram.
+This is an independent modified version based on [exteraGram](https://github.com/exteraSquad/exteraGram/tree/b4d852f48f2734a0bee1a74a0939be621612262a). It is not endorsed by exteraGram or Telegram. See [LICENSE](LICENSE) and [ADDITIONAL_TERMS.md](ADDITIONAL_TERMS.md).
 
-Goals:
+The Full build uses the exteraGram Android client, settings, plugin SDK and native libraries. YiliGram provides its launcher icon, name, GitHub update channel and local upgrade notes. Liquid Glass Pack 1.0 by @n1ksly is bundled as the initial custom icon pack. The package ID remains com.yiligram.messenger.beta for compatibility with the earlier YiliGram APK. The application version is independent of the Telegram layer and plugin API.
 
-- **Material 3 Expressive** design: dynamic color, expressive shapes, spring motion.
-- **Deep customization**: colors, shapes, fonts, density, motion, navigation and more, in one place.
-- **Plugins**: a Python plugin engine compatible with exteraGram plugins.
+Use JDK 21, the Gradle wrapper, Android SDK 37.0, NDK 29.0.14206865 and Python 3.11. Configure local.properties and API_KEYS as described below. Keep both local. For the existing YiliGram signing profile use the same local Android debug keystore as 0.3.1 and build :TMessagesProj:assembleFullAfatDebug. This variant has debugging disabled. The release variant requires separately configured signing. Firebase is not configured for this application ID.
 
-## Download
+## Upstream documentation
 
-The latest APK for phones (arm64-v8a, armeabi-v7a) is on the
-[Releases page](https://github.com/priyanikkk/YiliGram/releases/latest).
-Installed builds offer new versions themselves (Settings → YiliGram appearance → Updates).
+<p align="center">
+  <img src="TMessagesProj/src/main/res-appicons/mipmap-xxxhdpi/ic_launcher.webp" width="96" alt="exteraGram">
+</p>
 
-> Status: test builds. Material 3 Expressive themes and controls, customization (presets, fonts,
-> interface scale, icon packs, menus, tabs), typing animation, YiliGram badges and exteraGram-compatible
-> Python plugins with Java hooks work.
+<h1 align="center">exteraGram</h1>
+
+<p align="center">
+  A third-party Telegram client for Android, built on the
+  <a href="https://github.com/DrKLO/Telegram">official sources</a>.
+</p>
+
+<p align="center">
+  <a href="https://t.me/exteraGram"><img src="https://img.shields.io/badge/Channel-Telegram-blue.svg" alt="Channel"></a>
+  <a href="https://t.me/exteraChat"><img src="https://img.shields.io/badge/Chat-Telegram-blue.svg" alt="Chat"></a>
+  <a href="https://t.me/exteraReleases"><img src="https://img.shields.io/badge/Download-Telegram-blue.svg" alt="Download"></a>
+  <a href="https://crowdin.com/project/exteralocales"><img src="https://img.shields.io/badge/Translate-Crowdin-green.svg" alt="Crowdin"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-orange.svg" alt="License"></a>
+</p>
+
+## What it adds
+
+- Plugins written in Python that can hook into the app, with their own settings and an SDK
+  ([`plugins-pysdk`](plugins-pysdk/README.md)).
+- Material You themes, icon packs and alternative app icons.
+- A long list of interface and chat options that the official client does not have.
+
+Releases are published in [@exteraReleases](https://t.me/exteraReleases).
+
+## Editions
+
+| Flavor | What is inside                                              | ABIs                                  |
+|--------|-------------------------------------------------------------|---------------------------------------|
+| `full` | Everything, including the Python runtime and plugins        | `armeabi-v7a`, `arm64-v8a`            |
+| `lite` | The same client without Python, plugins and method hooking  | `armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64` |
+
+The second flavor dimension picks the ABI: `armv7`, `arm64`, `x86`, `x64`, or `afat` for a universal
+ARM build. `beta` is a universal ARM build with beta naming.
 
 ## Building
 
 ### Requirements
 
-| Tool | Version |
-|---|---|
-| JDK | 21 |
-| Android SDK | platform 36, build-tools 36.0.0 |
-| Android NDK | 27.2.12479018, and 30.0.16248370 for the `yili-hook` module |
-| CMake | 3.22.1, and 3.31.6 for `yili-hook` (both from the SDK manager) |
-
-The native part (MTProto, media codecs, VoIP) is compiled from source, so a full build
-takes 30–60 minutes the first time and needs ~15 GB of disk space.
+- Android Studio with support for Android Gradle Plugin 9.1, or just JDK 17 and the command line
+- Android SDK 36 and NDK 29.0.14206865
+- Python 3.11 for the `full` flavor, on `PATH` as `python3.11` or set as `python.build` in
+  `local.properties`
 
 ### Steps
 
-1. Clone with submodules (some of LSPlant's nested submodules use SSH URLs; the `-c` option
-   fetches them over HTTPS):
+1. Clone the repository with its submodules:
    ```bash
-   git -c url."https://github.com/".insteadOf=git@github.com: \
-       clone --recursive --shallow-submodules https://github.com/yiligram/YiliGram.git
+   git clone --recursive --shallow-submodules https://github.com/exteraSquad/exteraGram.git
    ```
-   For an existing clone:
-   `git -c url."https://github.com/".insteadOf=git@github.com: submodule update --init --recursive --depth 1`.
-2. Get your own `api_id` and `api_hash` at <https://my.telegram.org> (API development tools).
-3. Copy `local.properties.example` to `local.properties` and fill in `sdk.dir`,
-   `yili.apiId` and `yili.apiHash`. Environment variables `YILI_API_ID` / `YILI_API_HASH`
-   work too. **Never commit these values.**
-4. Build a debug APK:
+   If you cloned without `--recursive`:
    ```bash
-   ./gradlew :TMessagesProj_App:assembleAfatDebug
+   git submodule update --init --recursive --depth=1
    ```
-   To speed up local builds, compile native code for one ABI only:
-   `./gradlew -PyiliAbis=arm64-v8a :TMessagesProj_App:assembleAfatDebug`.
-   The APK is written to `TMessagesProj_App/build/outputs/apk/afat/debug/`.
+2. Create a file named `API_KEYS` in the repository root:
+   ```
+   APP_ID = 123456
+   APP_HASH = "abcdef0123456789abcdef0123456789"
+   MAPS_V2_API = your-google-maps-key
 
-### Release signing
+   SIGNING_KEY_PASSWORD = key-password
+   SIGNING_KEY_ALIAS = key-alias
+   SIGNING_KEY_STORE_PASSWORD = keystore-password
+   ```
+   Get your own `APP_ID` and `APP_HASH` at <https://core.telegram.org/api/obtaining_api_id> and a
+   Maps key in the [Google Cloud console](https://console.cloud.google.com/google/maps-apis/credentials).
+   Do not ship builds with someone else's keys.
+3. [Generate a signing key](https://developer.android.com/studio/publish/app-signing#generate-key)
+   and save the keystore as `TMessagesProj/config/exteraGram.jks`. Debug builds are signed with it
+   too.
+4. Build:
+   ```bash
+   ./gradlew :TMessagesProj:assembleFullArm64Debug
+   ```
+   The APK appears in `TMessagesProj/build/outputs/apk/`. Other variants follow the same pattern:
+   `assembleLiteArm64Release`, `assembleFullAfatRelease`, `assembleFullBetaDebug`.
 
-Debug builds are signed with the standard Android debug key. For release builds, create a
-keystore and describe it in `keystore.properties` (see `keystore.properties.example`; the
-file and `*.jks` are git-ignored), then run:
+A `full` build compiles the plugins SDK from `plugins-pysdk/` and downloads a prebuilt plugin
+analyzer from GitHub; the analyzer is cached in `Tools/temp` for offline builds.
 
-```bash
-./gradlew :TMessagesProj_App:assembleAfatRelease
-```
+## Translations
 
-Without `keystore.properties` (or the `YILI_KEYSTORE_*` environment variables) the
-release APK is left unsigned.
+Telegram's own strings come from the
+[official translations](https://translations.telegram.org/en/android/). Strings that exist only in
+exteraGram are translated on [Crowdin](https://crowdin.com/project/exteralocales).
 
-### Continuous integration
+## Thanks
 
-`.github/workflows/build.yml` builds a debug APK on every push and pull request, and a
-signed release APK for `v*` tags (published as a GitHub release). It needs these
-repository secrets: `YILI_API_ID`, `YILI_API_HASH`, `YILI_KEYSTORE_BASE64`,
-`YILI_KEYSTORE_PASSWORD`, `YILI_KEY_ALIAS`, `YILI_KEY_PASSWORD`.
-
-### Branding assets
-
-Launcher, monochrome (themed), notification and splash icons are generated from
-`branding/logo.png`, and the wordmark from `branding/fonts/GoogleSansFlex.ttf`:
-
-```bash
-python3 -m venv .venv && .venv/bin/pip install -r tools/branding/requirements.txt
-.venv/bin/python tools/branding/gen_icons.py
-.venv/bin/python tools/branding/gen_wordmark.py
-```
-
-## Plugins
-
-YiliGram runs exteraGram-compatible Python plugins (`.plugin` / `.py`, Python 3.11 via
-Chaquopy): **Settings → Plugins → Install from file**, tap a `.plugin` file in a chat, or
-add a Git repository with an `extera-plugins.json` index in **Plugins → Plugin catalog**
-(files are checked against the index's size and SHA-256 before installing).
-Implemented: metadata, lifecycle, request / response / update / outgoing-message hooks,
-**Xposed-style Java method hooks** (`hook_method`, `hook_all_methods`, `hook_all_constructors`,
-`MethodHook`, `MethodReplacement`; [LSPlant](https://github.com/LSPosed/LSPlant) underneath),
-class proxies (`extera_utils.classes`: Java subclasses implemented in Python, generated with
-DexMaker), menu items, plugin settings, `client_utils`, `android_utils`, `hook_utils`, `file_utils`, `log_utils`,
-`intents`, `ui.settings`, `ui.alert`, `ui.bulletin`, `extera_utils.text_formatting`, the pip
-installer for pure-Python `__requirements__`, the dev server (developer mode, with VS Code
-debugging through debugpy) and safe mode.
-Examples: [examples/plugins](examples/plugins). Static compatibility check of third-party
-plugins: `python3.11 tools/plugin_compat.py path/to/*.plugin`.
-
-Building needs a host Python 3.11 for Chaquopy: put `yili.buildPython=/path/to/python3.11`
-into `local.properties` (or have `python3.11` on PATH). Engine tests:
-`python3.11 -m unittest discover -s TMessagesProj_App/src/test/python`.
-
-## Notifications
-
-YiliGram does not use Firebase Cloud Messaging. Install a [UnifiedPush](https://unifiedpush.org)
-distributor (ntfy, NextPush, Sunup, …) and pick it in **Settings → Push notifications**: the
-endpoint is registered with Telegram as a Web Push subscription (token_type 10, keys and
-RFC 8291 decryption by the UnifiedPush connector). Without a distributor, notifications arrive
-through Telegram's background connection, like on devices without Google Play Services.
+- [Telegram for Android](https://github.com/DrKLO/Telegram)
+- [Catogram](https://github.com/Catogram/Catogram)
+- [Nekogram](https://gitlab.com/Nekogram/Nekogram)
+- [OwlGram](https://github.com/OwlGramDev/OwlGram)
 
 ## License
 
-YiliGram is free software: you can redistribute it and/or modify it under the terms of the
-**GNU General Public License, version 3 or (at your option) any later version**
-([LICENSE](LICENSE)).
-
-Telegram for Android is licensed under the GNU GPL version 2 or later
-([LICENSE.upstream-GPL-2.0](LICENSE.upstream-GPL-2.0)); YiliGram uses the "or later"
-option. The source code of every YiliGram release must stay publicly available.
-Third-party components and their licenses are listed in [NOTICE.md](NOTICE.md).
-
-## Telegram API Terms of Service
-
-YiliGram follows the [Telegram API Terms of Service](https://core.telegram.org/api/terms):
-it uses its own `api_id`, does not use the name "Telegram" or the Telegram logo as its own
-name or logo, and tells users that it is an unofficial client built on the Telegram API.
-If you build and distribute your own version, you are responsible for complying with these
-terms, starting with obtaining your own `api_id`.
-
-жэээээээээээээээээээээээээээв больна ээээээээээээээээээээээээээээээээ нинада эжжжжжжжжжэээээээээээээээээ турист
+[GNU General Public License v3.0 or later](LICENSE), with [additional terms](ADDITIONAL_TERMS.md)
+about attribution and the use of the exteraGram name and logo.

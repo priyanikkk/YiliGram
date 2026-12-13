@@ -34,13 +34,11 @@ import java.util.concurrent.CountDownLatch;
 @Keep
 public class PushListenerController {
     public static final int PUSH_TYPE_FIREBASE = 2,
-        PUSH_TYPE_WEBPUSH = 10, // YILI: UnifiedPush endpoints, registered as Web Push
         PUSH_TYPE_HUAWEI = 13;
 
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             PUSH_TYPE_FIREBASE,
-            PUSH_TYPE_WEBPUSH,
             PUSH_TYPE_HUAWEI
     })
     public @interface PushType {}
@@ -63,12 +61,14 @@ public class PushListenerController {
             SharedConfig.pushType = pushType;
             for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
                 UserConfig userConfig = UserConfig.getInstance(a);
-                userConfig.registeredForPush = false;
-                userConfig.saveConfig(false);
+                if (userConfig.registeredForPush) {
+                    userConfig.registeredForPush = false;
+                    userConfig.saveConfig(false);
+                }
                 if (userConfig.getClientUserId() != 0) {
                     final int currentAccount = a;
                     if (sendStat) {
-                        String tag = pushType == PUSH_TYPE_FIREBASE ? "fcm" : pushType == PUSH_TYPE_WEBPUSH ? "webpush" : "hcm";
+                        String tag = pushType == PUSH_TYPE_FIREBASE ? "fcm" : "hcm";
                         TLRPC.TL_help_saveAppLog req = new TLRPC.TL_help_saveAppLog();
                         TLRPC.TL_inputAppEvent event = new TLRPC.TL_inputAppEvent();
                         event.time = SharedConfig.pushStringGetTimeStart;
@@ -96,7 +96,7 @@ public class PushListenerController {
     }
 
     public static void processRemoteMessage(@PushType int pushType, String data, long time) {
-        String tag = pushType == PUSH_TYPE_FIREBASE ? "FCM" : pushType == PUSH_TYPE_WEBPUSH ? "WebPush" : "HCM";
+        String tag = pushType == PUSH_TYPE_FIREBASE ? "FCM" : "HCM";
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d(tag + " PRE START PROCESSING");
         }
@@ -116,9 +116,10 @@ public class PushListenerController {
                 int currentAccount = -1;
                 String loc_key = null;
                 String jsonString = null;
+                NativeByteBuffer buffer = null;
                 try {
                     byte[] bytes = Base64.decode(data, Base64.URL_SAFE);
-                    NativeByteBuffer buffer = new NativeByteBuffer(bytes.length);
+                    buffer = new NativeByteBuffer(bytes.length);
                     buffer.writeBytes(bytes);
                     buffer.position(0);
 
@@ -1536,6 +1537,10 @@ public class PushListenerController {
                         FileLog.e("error in loc_key = " + loc_key + " json " + jsonString);
                     }
                     FileLog.e(e);
+                } finally {
+                    if (buffer != null) {
+                        buffer.reuse();
+                    }
                 }
             });
         });
@@ -1844,7 +1849,8 @@ public class PushListenerController {
             if (hasServices == null) {
                 try {
                     int resultCode = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(ApplicationLoader.applicationContext);
-                    hasServices = resultCode == ConnectionResult.SUCCESS;
+                    hasServices = resultCode == ConnectionResult.SUCCESS
+                            && !FirebaseApp.getApps(ApplicationLoader.applicationContext).isEmpty();
                 } catch (Exception e) {
                     FileLog.e(e);
                     hasServices = false;

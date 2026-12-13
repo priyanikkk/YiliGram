@@ -199,7 +199,7 @@ private:
     pthread_t networkThread;
     pthread_mutex_t mutex;
     std::queue<std::function<void()>> pendingTasks;
-    struct epoll_event *epollEvents;
+    struct epoll_event *epollEvents = nullptr;
     timespec timeSpec;
     timespec timeSpecMonotonic;
     int32_t timeDifference = 0;
@@ -211,10 +211,12 @@ private:
     bool lastProtocolUsefullData = false;
     std::vector<ConnectionSocket *> activeConnections;
     std::vector<ConnectionSocket *> activeConnectionsCopy;
-    int epolFd;
-    int eventFd;
+    int epolFd = 0;
+    int eventFd = -1;
     int *pipeFd = nullptr;
-    NativeByteBuffer *networkBuffer;
+    NativeByteBuffer *networkBuffer = nullptr;
+    EventObject *wakeupEventObject = nullptr;
+    EventObject *pipeEventObject = nullptr;
 
     requestsList waitingLoginRequests;
     requestsList requestsQueue;
@@ -254,9 +256,9 @@ private:
     std::map<uint32_t, uint32_t> downloadRunningRequestCount;
     std::map<uint32_t, uint32_t> downloadCancelRunningRequestCount;
     std::vector<Datacenter *> unauthorizedDatacenters;
-    NativeByteBuffer *sizeCalculator;
+    NativeByteBuffer *sizeCalculator = nullptr;
 
-    ConnectiosManagerDelegate *delegate;
+    ConnectiosManagerDelegate *delegate = nullptr;
 
     friend class ConnectionSocket;
     friend class ConnectionSession;

@@ -544,11 +544,11 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 					}
 				}
 			} else if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
-				for (int i = 0; i< stateListeners.size(); i++) {
+				for (int i = 0; i < stateListeners.size(); i++) {
 					stateListeners.get(i).onScreenOnChange(true);
 				}
 			} else if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
-				for (int i = 0; i< stateListeners.size(); i++) {
+				for (int i = 0; i < stateListeners.size(); i++) {
 					stateListeners.get(i).onScreenOnChange(false);
 				}
 			}
@@ -1238,7 +1238,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			stopSelf();
 			return;
 		}
-		if (Build.VERSION.SDK_INT >= 19 && XiaomiUtilities.isMIUI() && !XiaomiUtilities.isCustomPermissionGranted(XiaomiUtilities.OP_SHOW_WHEN_LOCKED)) {
+		if (XiaomiUtilities.isMIUI() && !XiaomiUtilities.isCustomPermissionGranted(XiaomiUtilities.OP_SHOW_WHEN_LOCKED)) {
 			if (((KeyguardManager) getSystemService(KEYGUARD_SERVICE)).inKeyguardRestrictedInputMode()) {
 				if (BuildVars.LOGS_ENABLED) {
 					FileLog.e("MIUI: no permission to show when locked but the screen is locked. ¯\\_(ツ)_/¯");
@@ -3554,15 +3554,13 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			nprefs.edit().putStringSet("calls_access_hashes", hashes).apply();
 
 			boolean sysAecAvailable = false, sysNsAvailable = false;
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-				try {
-					sysAecAvailable = AcousticEchoCanceler.isAvailable();
-				} catch (Exception ignored) {
-				}
-				try {
-					sysNsAvailable = NoiseSuppressor.isAvailable();
-				} catch (Exception ignored) {
-				}
+			try {
+				sysAecAvailable = AcousticEchoCanceler.isAvailable();
+			} catch (Exception ignored) {
+			}
+			try {
+				sysNsAvailable = NoiseSuppressor.isAvailable();
+			} catch (Exception ignored) {
 			}
 
 			final SharedPreferences preferences = MessagesController.getGlobalMainSettings();
@@ -3862,7 +3860,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			TLRPC.Chat chat = (TLRPC.Chat) object;
 			req.participant = MessagesController.getInputPeer(chat);
 			if (BuildVars.LOGS_ENABLED) {
-				FileLog.d("edit group call part id = " + (req.participant.chat_id != 0 ? req.participant.chat_id : req.participant.channel_id)  + " access_hash = " + req.participant.access_hash);
+				FileLog.d("edit group call part id = " + (req.participant.chat_id != 0 ? req.participant.chat_id : req.participant.channel_id) + " access_hash = " + req.participant.access_hash);
 			}
 		}
 		if (mute != null) {
@@ -4151,25 +4149,21 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			builder.setSmallIcon(R.drawable.call);
             builder.setOngoing(true);
 		}
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) {
-			Intent endIntent = new Intent(this, VoIPActionsReceiver.class);
-			endIntent.setAction(getPackageName() + ".END_CALL");
-			if (isConference()) {
-				builder.addAction(R.drawable.ic_call_end_white_24dp, LocaleController.getString(R.string.VoipConferenceLeave), PendingIntent.getBroadcast(this, 0, endIntent, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-			} else if (groupCall != null) {
-				builder.addAction(R.drawable.ic_call_end_white_24dp, ChatObject.isChannelOrGiga(chat) ? LocaleController.getString(R.string.VoipChannelLeaveAlertTitle) : LocaleController.getString(R.string.VoipGroupLeaveAlertTitle), PendingIntent.getBroadcast(this, 0, endIntent, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-			} else {
-				builder.addAction(R.drawable.ic_call_end_white_24dp, LocaleController.getString(R.string.VoipEndCall), PendingIntent.getBroadcast(this, 0, endIntent, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-			}
-			builder.setPriority(Notification.PRIORITY_MAX);
-		}
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
-			builder.setShowWhen(false);
-		}
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent endIntent = new Intent(this, VoIPActionsReceiver.class);
+        endIntent.setAction(getPackageName() + ".END_CALL");
+        if (isConference()) {
+            builder.addAction(R.drawable.ic_call_end_white_24dp, LocaleController.getString(R.string.VoipConferenceLeave), PendingIntent.getBroadcast(this, 0, endIntent, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        } else if (groupCall != null) {
+            builder.addAction(R.drawable.ic_call_end_white_24dp, ChatObject.isChannelOrGiga(chat) ? LocaleController.getString(R.string.VoipChannelLeaveAlertTitle) : LocaleController.getString(R.string.VoipGroupLeaveAlertTitle), PendingIntent.getBroadcast(this, 0, endIntent, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        } else {
+            builder.addAction(R.drawable.ic_call_end_white_24dp, LocaleController.getString(R.string.VoipEndCall), PendingIntent.getBroadcast(this, 0, endIntent, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        }
+        builder.setPriority(Notification.PRIORITY_MAX);
+        builder.setShowWhen(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
 			builder.setColor(0xff282e31);
 			builder.setColorized(true);
-		} else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+		} else {
 			builder.setColor(0xff2ca5e0);
 		}
 		if (Build.VERSION.SDK_INT >= 26) {
@@ -4292,7 +4286,16 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			}
 			NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.appDidLogout);
 		}
-		SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
+		// fix official memory leak
+
+		// VoIPService is a Context
+
+		// When we try to get sensor using getSystemService,
+		// SensorManager keeps strong reference to our VoIPService
+		// so we explicitly use Context of the app
+		SensorManager sm = (SensorManager) ApplicationLoader.applicationContext.getSystemService(SENSOR_SERVICE);
+		// SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
+
 		Sensor proximity = sm.getDefaultSensor(Sensor.TYPE_PROXIMITY);
 		if (proximity != null) {
 			sm.unregisterListener(this);
@@ -4659,7 +4662,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			FileLog.d("starting ringing for call " + privateCall.id);
 		}
 		dispatchStateChanged(STATE_WAITING_INCOMING);
-		if (!notificationsDisabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+		if (!notificationsDisabled) {
 			showIncomingNotification(ContactsController.formatName(user.first_name, user.last_name), user, privateCall.video, 0);
 			if (BuildVars.LOGS_ENABLED) {
 				FileLog.d("Showing incoming call notification");
@@ -4693,7 +4696,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			if (error == null) {
 				String data = ((TLRPC.TL_dataJSON) response).data;
 				Instance.setGlobalServerConfig(data);
-				preferences.edit().putString("voip_server_config", data).commit();
+				preferences.edit().putString("voip_server_config", data).apply();
 			}
 		});
 	}
@@ -4933,9 +4936,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 	}
 
 	private void loadResources() {
-		if (Build.VERSION.SDK_INT >= 21) {
-			WebRtcAudioTrack.setAudioTrackUsageAttribute(AudioAttributes.USAGE_VOICE_COMMUNICATION);
-		}
+		WebRtcAudioTrack.setAudioTrackUsageAttribute(AudioAttributes.USAGE_VOICE_COMMUNICATION);
 		Utilities.globalQueue.postRunnable(() -> {
 			soundPool = new SoundPool(1, AudioManager.STREAM_VOICE_CALL, 0);
 			spConnectingId = soundPool.load(this, R.raw.voip_connecting, 1);
@@ -4999,10 +5000,8 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			FileLog.d("configureDeviceForCall, route to set = " + audioRouteToSet);
 		}
 
-		if (Build.VERSION.SDK_INT >= 21) {
-			WebRtcAudioTrack.setAudioTrackUsageAttribute(hasRtmpStream() ? AudioAttributes.USAGE_MEDIA : AudioAttributes.USAGE_VOICE_COMMUNICATION);
-			WebRtcAudioTrack.setAudioStreamType(hasRtmpStream() ? AudioManager.USE_DEFAULT_STREAM_TYPE : AudioManager.STREAM_VOICE_CALL);
-		}
+		WebRtcAudioTrack.setAudioTrackUsageAttribute(hasRtmpStream() ? AudioAttributes.USAGE_MEDIA : AudioAttributes.USAGE_VOICE_COMMUNICATION);
+		WebRtcAudioTrack.setAudioStreamType(hasRtmpStream() ? AudioManager.USE_DEFAULT_STREAM_TYPE : AudioManager.STREAM_VOICE_CALL);
 
 		needPlayEndSound = true;
 		AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
@@ -5072,7 +5071,18 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 			});
 		}
 
-		SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
+		// fix official memory leak
+
+		// VoIPService is a Context
+
+		// When we try to get sensor using getSystemService,
+		// SensorManager keeps strong reference to our VoIPService
+		// so we explicitly use Context of the app
+
+		SensorManager sm = (SensorManager) ApplicationLoader.applicationContext.getSystemService(SENSOR_SERVICE);
+
+//		SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
+
 		Sensor proximity = sm.getDefaultSensor(Sensor.TYPE_PROXIMITY);
 		try {
 			if (proximity != null) {
@@ -5376,7 +5386,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 					}
 					nm.deleteNotificationChannel("incoming_calls4" + chanIndex);
 					chanIndex++;
-					nprefs.edit().putInt("calls_notification_channel", chanIndex).commit();
+					nprefs.edit().putInt("calls_notification_channel", chanIndex).apply();
 				} else {
 					needCreate = false;
 				}
@@ -5458,7 +5468,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 
 			builder.setStyle(notificationStyle);
 			incomingNotification = builder.build();
-		} else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP ) {
+		} else {
 			builder.addAction(R.drawable.ic_call_end_white_24dp, endTitle, endPendingIntent);
 			builder.addAction(R.drawable.call, answerTitle, answerPendingIntent);
 			builder.setContentText(name);
@@ -5482,11 +5492,6 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 
 			incomingNotification = builder.getNotification();
 			incomingNotification.headsUpContentView = incomingNotification.bigContentView = customView;
-		} else {
-			builder.setContentText(name);
-			builder.addAction(R.drawable.ic_call_end_white_24dp, endTitle, endPendingIntent);
-			builder.addAction(R.drawable.call, answerTitle, answerPendingIntent);
-			incomingNotification = builder.getNotification();
 		}
 		foregroundStarted = true;
 		if (Build.VERSION.SDK_INT >= 33) {
@@ -5688,6 +5693,9 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 		if (BuildVars.LOGS_ENABLED) {
 			FileLog.d("Call " + getCallID() + " ended");
 		}
+		// exteraGram: destroy camera device
+		destroyCaptureDevice[CAPTURE_DEVICE_CAMERA] = true;
+
 		isCallEnded = true;
 		if (groupCall != null && (!playedConnectedSound || onDestroyRunnable != null)) {
 			needPlayEndSound = false;

@@ -15,6 +15,8 @@ import androidx.annotation.NonNull;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.exteragram.messenger.config.BottomNavigationBar;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -35,6 +37,7 @@ public abstract class ViewPagerActivity extends BaseFragment {
     protected FrameLayout contentView;
     protected ViewPagerActivityPagerLayout viewPager;
     private int initialFragmentPosition = -1;
+    private WindowInsetsCompat lastWindowInsets;
 
     abstract protected int getStartPosition();
 
@@ -50,7 +53,6 @@ public abstract class ViewPagerActivity extends BaseFragment {
     protected void onViewPagerTabAnimationUpdate(boolean manual) {
 
     }
-
 
     protected FrameLayout createContentView(Context context) {
         return new FrameLayout(context);
@@ -71,6 +73,11 @@ public abstract class ViewPagerActivity extends BaseFragment {
             @Override
             public int getItemCount() {
                 return getFragmentsCount();
+            }
+
+            @Override
+            public boolean canScrollTo(int position) {
+                return canScrollToPage(position);
             }
 
             @Override
@@ -118,7 +125,11 @@ public abstract class ViewPagerActivity extends BaseFragment {
                     container.addView(fragment.getActionBar());
                 }
 
-                ViewCompat.requestApplyInsets(container);
+                if (lastWindowInsets != null) {
+                    ViewCompat.dispatchApplyWindowInsets(fragmentView, lastWindowInsets);
+                } else {
+                    ViewCompat.requestApplyInsets(container);
+                }
                 checkSystemBarColors();
                 checkFragmentsVisibility();
             }
@@ -143,6 +154,10 @@ public abstract class ViewPagerActivity extends BaseFragment {
         return true;
     }
 
+    protected boolean canScrollToPage(int position) {
+        return true;
+    }
+
     @Override
     public ActionBar createActionBar(Context context) {
         return null;
@@ -159,6 +174,7 @@ public abstract class ViewPagerActivity extends BaseFragment {
 
     @NonNull
     protected WindowInsetsCompat onApplyWindowInsets(@NonNull View v, @NonNull WindowInsetsCompat insets) {
+        lastWindowInsets = insets;
         for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
             final FragmentState state = fragmentsArr.valueAt(a);
             if (state != null) {
@@ -185,7 +201,7 @@ public abstract class ViewPagerActivity extends BaseFragment {
     @Override
     public void clearViews() {
         if (viewPager != null) {
-            initialFragmentPosition = viewPager.getCurrentPosition();
+            initialFragmentPosition = BottomNavigationBar.hidden() ? 0 : viewPager.getCurrentPosition();
         }
         for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
             final FragmentState state = fragmentsArr.valueAt(a);
@@ -457,6 +473,13 @@ public abstract class ViewPagerActivity extends BaseFragment {
 
         public ViewPagerActivityPagerLayout(@NonNull Context context) {
             super(context);
+        }
+
+        public int getTargetPosition() {
+            if (viewPages[1] != null && nextPosition >= 0) {
+                return nextPosition;
+            }
+            return getCurrentPosition();
         }
 
         private boolean tabletLayout;

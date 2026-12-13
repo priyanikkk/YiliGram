@@ -274,6 +274,9 @@ public class ChannelColorActivity extends BaseFragment implements NotificationCe
         getNotificationCenter().removeObserver(this, NotificationCenter.boostByChannelCreated);
         getNotificationCenter().removeObserver(this, NotificationCenter.chatWasBoostedByUser);
         getNotificationCenter().removeObserver(this, NotificationCenter.dialogDeleted);
+
+        // fix official memory leak
+        Bulletin.removeDelegate(this);
     }
 
     public ChannelColorActivity(long dialogId) {
@@ -2656,20 +2659,20 @@ public class ChannelColorActivity extends BaseFragment implements NotificationCe
 
     public void updateThemeColors() {
         SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
-        String dayThemeName = preferences.getString("lastDayTheme", com.yiligram.bridge.ThemeBridge.THEME_LIGHT);
+        String dayThemeName = preferences.getString("lastDayTheme", "Blue");
         if (Theme.getTheme(dayThemeName) == null || Theme.getTheme(dayThemeName).isDark()) {
-            dayThemeName = com.yiligram.bridge.ThemeBridge.THEME_LIGHT;
+            dayThemeName = "Blue";
         }
-        String nightThemeName = preferences.getString("lastDarkTheme", com.yiligram.bridge.ThemeBridge.THEME_DARK);
+        String nightThemeName = preferences.getString("lastDarkTheme", "Dark Blue");
         if (Theme.getTheme(nightThemeName) == null || !Theme.getTheme(nightThemeName).isDark()) {
-            nightThemeName = com.yiligram.bridge.ThemeBridge.THEME_DARK;
+            nightThemeName = "Dark Blue";
         }
         Theme.ThemeInfo themeInfo = Theme.getActiveTheme();
         if (dayThemeName.equals(nightThemeName)) {
-            if (themeInfo.isDark() || dayThemeName.equals(com.yiligram.bridge.ThemeBridge.THEME_DARK) || dayThemeName.equals("Night")) {
-                dayThemeName = com.yiligram.bridge.ThemeBridge.THEME_LIGHT;
+            if (themeInfo.isDark() || dayThemeName.equals("Dark Blue") || dayThemeName.equals("Night")) {
+                dayThemeName = "Blue";
             } else {
-                nightThemeName = com.yiligram.bridge.ThemeBridge.THEME_DARK;
+                nightThemeName = "Dark Blue";
             }
         }
 

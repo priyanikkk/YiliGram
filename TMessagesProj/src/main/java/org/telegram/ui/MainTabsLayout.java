@@ -7,8 +7,10 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -41,18 +43,16 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     public MainTabsLayout(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.resourcesProvider = resourcesProvider;
+        dividerPaint.setStrokeWidth(1);
     }
 
     private static final float[] PASS_TEXT_SIZES_DP = {12f, 12f, 10f};
     private static final int[] PASS_PADDINGS_DP = {16, 8, 4};
 
     private int maxWidthPx;
-    private boolean equalTabWidths;
-
-    public void setEqualTabWidths(boolean enabled) {
-        equalTabWidths = enabled;
-        requestLayout();
-    }
+    private boolean fillAvailableWidth;
+    private boolean swipeSelectionEnabled = true;
+    private boolean drawTopDivider;
 
     public void setMaxWidth(int maxWidthPx) {
         if (this.maxWidthPx != maxWidthPx) {
@@ -61,17 +61,35 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         }
     }
 
+    public void setFillAvailableWidth(boolean fillAvailableWidth) {
+        if (this.fillAvailableWidth != fillAvailableWidth) {
+            this.fillAvailableWidth = fillAvailableWidth;
+            requestLayout();
+        }
+    }
+
+    public void setSwipeSelectionEnabled(boolean swipeSelectionEnabled) {
+        this.swipeSelectionEnabled = swipeSelectionEnabled;
+    }
+
+    public void setDrawTopDivider(boolean drawTopDivider) {
+        if (this.drawTopDivider != drawTopDivider) {
+            this.drawTopDivider = drawTopDivider;
+            invalidate();
+        }
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
         final int height = MeasureSpec.getSize(heightMeasureSpec);
-        final int tabHeight = Math.max(0, height - getPaddingTop() - getPaddingBottom());
+        final int tabHeight = height - getPaddingTop() - getPaddingBottom();
 
         if (maxWidthPx > 0 && width > maxWidthPx) {
             width = maxWidthPx;
         }
 
-        final int maxTotalWidthForTabs = Math.max(0, width - getPaddingLeft() - getPaddingRight());
+        final int maxTotalWidthForTabs = width - getPaddingLeft() - getPaddingRight();
         final int minTotalWidthForTabs = Math.min(dp(320), maxTotalWidthForTabs);
 
         int chosenPass = PASS_TEXT_SIZES_DP.length - 1;
@@ -82,14 +100,6 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 lastMeasuredTextSize = PASS_TEXT_SIZES_DP[pass];
             }
             final int padding = dp(PASS_PADDINGS_DP[pass]);
-            if (equalTabWidths) {
-                final int slotWidth = maxTotalWidthForTabs / Math.max(1, visibleChildCount);
-                chosenPass = pass;
-                if (biggestTabTextWidth + dp(4) <= slotWidth) {
-                    break;
-                }
-                continue;
-            }
             float total = 0;
             for (int a = 0, N = getChildCount(); a < N; a++) {
                 if (!isViewVisible(getChildAt(a))) continue;
@@ -105,64 +115,95 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
         applyPassTextSize(chosenPass);
 
-        if (equalTabWidths) {
-            int visible = 0;
-            int left = 0;
-            for (int i = 0; i < getChildCount(); i++) {
-                final View child = getChildAt(i);
-                tabsLeftPos[i] = left;
+        final int tabPadding = dp(PASS_PADDINGS_DP[chosenPass]);
+
+        if (fillAvailableWidth && visibleChildCount > 0) {
+            final float equalWidth = maxTotalWidthForTabs / (float) visibleChildCount;
+            for (int a = 0, N = getChildCount(); a < N; a++) {
+                final View child = getChildAt(a);
                 if (!isViewVisible(child)) {
+                    tabsTextWidth[a] = tabsTextWidthWithMargin[a] = 0;
+                    tabsWeight[a] = 0;
                     continue;
                 }
-                final int right = (++visible * maxTotalWidthForTabs) / visibleChildCount;
-                tabsWidth[i] = right - left;
-                child.measure(MeasureSpec.makeMeasureSpec(tabsWidth[i], MeasureSpec.EXACTLY),
-                        MeasureSpec.makeMeasureSpec(tabHeight, MeasureSpec.EXACTLY));
-                left = right;
-            }
-            setMeasuredDimension(width, height);
-            calculateTotalSizesAfterMeasure();
-            return;
-        }
-
-        final int tabPadding = dp(PASS_PADDINGS_DP[chosenPass]);
-        final int maxTabTextWidthIfEq = (maxTotalWidthForTabs / Math.max(1, visibleChildCount)) - tabPadding * 2;
-
-        float totalWidth = 0;
-        int totalWeight = 0;
-        for (int a = 0, N = getChildCount(); a < N; a++) {
-            final View child = getChildAt(a);
-            if (!isViewVisible(child)) {
-                tabsTextWidth[a] = tabsTextWidthWithMargin[a] = 0;
+                tabsTextWidthWithMargin[a] = equalWidth;
                 tabsWeight[a] = 0;
-                continue;
+            }
+        } else {
+            final int maxTabTextWidthIfEq = (maxTotalWidthForTabs / Math.max(1, visibleChildCount)) - tabPadding * 2;
+
+            float totalWidth = 0;
+            int totalWeight = 0;
+            for (int a = 0, N = getChildCount(); a < N; a++) {
+                final View child = getChildAt(a);
+                if (!isViewVisible(child)) {
+                    tabsTextWidth[a] = tabsTextWidthWithMargin[a] = 0;
+                    tabsWeight[a] = 0;
+                    continue;
+                }
+
+                tabsTextWidthWithMargin[a] = tabsTextWidth[a] + tabPadding * 2;
+                tabsWeight[a] = tabsTextWidthWithMargin[a] > (maxTabTextWidthIfEq + tabPadding * 2) ? 0 : 1;
+
+                totalWidth += tabsTextWidthWithMargin[a];
+                totalWeight += tabsWeight[a];
             }
 
-            tabsTextWidthWithMargin[a] = tabsTextWidth[a] + tabPadding * 2;
-            tabsWeight[a] = tabsTextWidthWithMargin[a] > (maxTabTextWidthIfEq + tabPadding * 2) ? 0 : 1;
+            if (visibleChildCount > 0) {
+                float preferredEqualWidth = biggestTabTextWidth + dp(16) * 2;
+                float fillEqualWidth = minTotalWidthForTabs / (float) visibleChildCount;
 
-            totalWidth += tabsTextWidthWithMargin[a];
-            totalWeight += tabsWeight[a];
-        }
-
-        if (totalWeight == 0) {
-            for (int a = 0, N = getChildCount(); a < N; a++) {
-                tabsWeight[a] = isViewVisible(getChildAt(a)) ? 1 : 0;
+                if (preferredEqualWidth < fillEqualWidth) {
+                    totalWidth = 0;
+                    totalWeight = -1;
+                    for (int a = 0, N = getChildCount(); a < N; a++) {
+                        if (isViewVisible(getChildAt(a))) {
+                            tabsTextWidthWithMargin[a] = preferredEqualWidth;
+                            totalWidth += preferredEqualWidth;
+                            tabsWeight[a] = 0;
+                        }
+                    }
+                } else {
+                    boolean canBeEqual = true;
+                    for (int a = 0, N = getChildCount(); a < N; a++) {
+                        if (isViewVisible(getChildAt(a)) && tabsTextWidth[a] + dp(13) * 2 > fillEqualWidth) {
+                            canBeEqual = false;
+                            break;
+                        }
+                    }
+                    if (canBeEqual) {
+                        totalWidth = 0;
+                        totalWeight = 0;
+                        for (int a = 0, N = getChildCount(); a < N; a++) {
+                            if (isViewVisible(getChildAt(a))) {
+                                tabsTextWidthWithMargin[a] = fillEqualWidth;
+                                totalWidth += fillEqualWidth;
+                                tabsWeight[a] = 0;
+                            }
+                        }
+                    }
+                }
             }
-            totalWeight = visibleChildCount;
-        }
 
-        if (totalWidth > maxTotalWidthForTabs) {
-            final float m = maxTotalWidthForTabs / totalWidth;
-            for (int a = 0, N = getChildCount(); a < N; a++) {
-                tabsTextWidthWithMargin[a] *= m;
+            if (totalWeight == 0) {
+                for (int a = 0, N = getChildCount(); a < N; a++) {
+                    tabsWeight[a] = isViewVisible(getChildAt(a)) ? 1 : 0;
+                }
+                totalWeight = visibleChildCount;
             }
-        } else if (totalWidth < minTotalWidthForTabs) {
-            final float growW = minTotalWidthForTabs - totalWidth;
-            final float growP = growW / totalWeight;
 
-            for (int a = 0, N = getChildCount(); a < N; a++) {
-                tabsTextWidthWithMargin[a] += growP * tabsWeight[a];
+            if (totalWidth > maxTotalWidthForTabs) {
+                final float m = maxTotalWidthForTabs / totalWidth;
+                for (int a = 0, N = getChildCount(); a < N; a++) {
+                    tabsTextWidthWithMargin[a] *= m;
+                }
+            } else if (totalWidth < minTotalWidthForTabs && totalWeight > 0) {
+                final float growW = minTotalWidthForTabs - totalWidth;
+                final float growP = growW / totalWeight;
+
+                for (int a = 0, N = getChildCount(); a < N; a++) {
+                    tabsTextWidthWithMargin[a] += growP * tabsWeight[a];
+                }
             }
         }
 
@@ -320,8 +361,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private void setSkipDrawSelector(boolean skipDrawSelector) {
         drawCustomSelector = skipDrawSelector;
         if (drawCustomSelector) {
-            selectorPaint.setColor(equalTabWidths ? com.yiligram.ui.YiliGlass.selectionTint(resourcesProvider)
-                    : Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.09f));
+            selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.09f));
         }
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
@@ -348,17 +388,24 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             final float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
             final float sWidth = getInterpolatedWidthByX(x, this);
             final float sHeight = getHeight() - getPaddingTop() - getPaddingBottom();
-            final float halfWidth = Math.max(0, sWidth / 2f - (equalTabWidths ? dp(2) : 0));
-            canvas.drawRoundRect(x - halfWidth, (getHeight() - sHeight) / 2f,
-                    x + halfWidth, (getHeight() + sHeight) / 2f,
+
+            canvas.drawRoundRect(
+                    x - sWidth / 2f, (getHeight() - sHeight) / 2f,
+                    x + sWidth / 2f, (getHeight() + sHeight) / 2f,
                     sHeight / 2f, sHeight / 2f, selectorPaint);
         }
 
         super.dispatchDraw(canvas);
+
+        if (drawTopDivider) {
+            dividerPaint.setColor(Theme.getDividerColor(resourcesProvider));
+            canvas.drawLine(0, 1, getMeasuredWidth(), 1, dividerPaint);
+        }
     }
 
 
     final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     final SpringAnimation scaleX = new SpringAnimation(this, DynamicAnimation.SCALE_X, 1f);
     final SpringAnimation scaleY = new SpringAnimation(this, DynamicAnimation.SCALE_Y, 1f);
 
@@ -409,6 +456,11 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private float lastLongSelectedViewCenterX;
     private float lastLongSelectedViewWidth;
     private View lastLongSelectedView;
+    private View touchStartView;
+    private float touchStartX;
+    private float touchStartY;
+    private long touchStartTime;
+    private boolean manuallyStartedLongMove;
 
 
 
@@ -472,6 +524,35 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         setScaleY(lerp(1, 1.019f, factor));
     }, CubicBezierInterpolator.EASE_OUT_QUINT, 380);
 
+    // extera
+    private void startTabsLongMove(float x, float y) {
+        if (!swipeSelectionEnabled) {
+            return;
+        }
+        checkPivot(this, x, y);
+        isInLongPress = true;
+        AndroidUtilities.cancelRunOnUIThread(restoreDrawSelector);
+        setSkipDrawSelector(true);
+        checkLongMove(x, y, true, false);
+        invalidate();
+        animatorIsScaled.setValue(true, true);
+    }
+
+    private void finishTabsLongMove(float x, float y, boolean apply) {
+        checkPivot(this, x, y);
+        checkLongMove(x, y, false, true);
+        isInLongPress = false;
+        manuallyStartedLongMove = false;
+        AndroidUtilities.runOnUIThread(restoreDrawSelector, 450);
+        if (apply && lastLongSelectedView != null) {
+            lastLongSelectedView.performClick();
+        }
+        lastLongSelectedView = null;
+        invalidate();
+        animatorIsScaled.setValue(false, true);
+    }
+    // extera
+
     private final ClickHelper clickHelper = new ClickHelper(new ClickHelper.Delegate() {
         @Override
         public boolean needClickAt(View view, float x, float y) {
@@ -486,7 +567,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
         @Override
         public boolean needLongPress(float x, float y) {
-            return true;
+            return false;
         }
 
         @Override
@@ -497,13 +578,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
         @Override
         public boolean onLongPressRequestedAt(View view, float x, float y) {
-            checkPivot(view, x, y);
-            isInLongPress = true;
-            AndroidUtilities.cancelRunOnUIThread(restoreDrawSelector);
-            setSkipDrawSelector(true);
-            checkLongMove(x, y, true, false);
-            invalidate();
-            longTouchStart();
+            startTabsLongMove(x, y);
             return true;
         }
 
@@ -515,59 +590,28 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         }
 
         @Override
-        public long getLongPressDuration() {
-            return ClickHelper.Delegate.super.getLongPressDuration() * 750 / 1000;
-        }
-
-        @Override
         public void onLongPressFinish(View view, float x, float y) {
-            checkPivot(view, x, y);
-            checkLongMove(x, y, false, true);
-            isInLongPress = false;
-            AndroidUtilities.runOnUIThread(restoreDrawSelector, 450);
-            if (lastLongSelectedView != null) {
-                lastLongSelectedView.performClick();
-            }
-            lastLongSelectedView = null;
-            invalidate();
-            longTouchEnd();
+            finishTabsLongMove(x, y, true);
         }
 
         @Override
         public void onLongPressCancelled(View view, float x, float y) {
-            checkPivot(view, x, y);
-            checkLongMove(x, y, false, true);
-            isInLongPress = false;
-            AndroidUtilities.runOnUIThread(restoreDrawSelector, 450);
-            lastLongSelectedView = null;
-            invalidate();
-            longTouchEnd();
+            finishTabsLongMove(x, y, false);
         }
 
-        private void longTouchStart() {
-            animatorIsScaled.setValue(true, true);
-
-            /*
-            if (!scaleX.isRunning()) {
-                scaleX.setStartVelocity(-0.45f);
-                scaleY.setStartVelocity(-0.45f);
-            }
-            scaleX.animateToFinalPosition(1.012f);
-            scaleY.animateToFinalPosition(1.012f);
-            */
+        @Override
+        public void onClickTouchDown(View view, float x, float y) {
         }
 
-        private void longTouchEnd() {
-            animatorIsScaled.setValue(false, true);
-
-            /*
-            if (!scaleX.isRunning()) {
-                scaleX.setStartVelocity(0.25f);
-                scaleY.setStartVelocity(0.25f);
+        @Override
+        public void onClickTouchMove(View view, float x, float y) {
+            if (isInLongPress) {
+                checkPivot(view, x, y);
             }
-            scaleX.animateToFinalPosition(1f);
-            scaleY.animateToFinalPosition(1f);
-            */
+        }
+
+        @Override
+        public void onClickTouchUp(View view, float x, float y) {
         }
     });
 
@@ -630,8 +674,8 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             pivotY = cy;
         }
 
-        pivotX = lerp(cx, pivotX, 1f);
-        pivotY = lerp(cy, pivotY, 3f);
+        pivotX = lerp(cx, pivotX, 0.95f);
+        pivotY = lerp(cy, pivotY, 2.83f);
 
         view.setPivotX(pivotX);
         view.setPivotY(pivotY);
@@ -639,6 +683,50 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        // extera
+        if (swipeSelectionEnabled) {
+            final int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                touchStartX = ev.getX();
+                touchStartY = ev.getY();
+                touchStartTime = ev.getEventTime();
+                touchStartView = findChildUnder(this, touchStartX, touchStartY);
+                manuallyStartedLongMove = false;
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                if (manuallyStartedLongMove) {
+                    checkPivot(this, ev.getX(), ev.getY());
+                    checkLongMove(ev.getX(), ev.getY(), false, false);
+                    invalidate();
+                    return true;
+                } else if (touchStartView instanceof GlassTabView glassTabView
+                        && glassTabView.isTabSelected()
+                        && ev.getEventTime() - touchStartTime < ViewConfiguration.getLongPressTimeout()) {
+                    final float dx = ev.getX() - touchStartX;
+                    final float dy = ev.getY() - touchStartY;
+                    final float tabsSwipeDistance = Math.max(dp(24), AndroidUtilities.getPixelsInCM(0.3f, true));
+                    if (Math.abs(dx) > tabsSwipeDistance && Math.abs(dx) > Math.abs(dy)) {
+                        clickHelper.cancel(this, ev.getX(), ev.getY());
+                        touchStartView.cancelLongPress();
+                        touchStartView.setPressed(false);
+                        if (getParent() != null) {
+                            getParent().requestDisallowInterceptTouchEvent(true);
+                        }
+                        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                        manuallyStartedLongMove = true;
+                        startTabsLongMove(touchStartX, touchStartY);
+                        checkPivot(this, ev.getX(), ev.getY());
+                        checkLongMove(ev.getX(), ev.getY(), false, false);
+                        return true;
+                    }
+                }
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                if (manuallyStartedLongMove) {
+                    finishTabsLongMove(ev.getX(), ev.getY(), action == MotionEvent.ACTION_UP);
+                    return true;
+                }
+            }
+        }
+        // extera
         clickHelper.onTouchEvent(this, ev);
         return super.dispatchTouchEvent(ev);
     }

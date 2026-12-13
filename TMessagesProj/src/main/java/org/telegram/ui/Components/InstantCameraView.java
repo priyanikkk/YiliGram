@@ -8,9 +8,9 @@
 
 package org.telegram.ui.Components;
 
+import static com.exteragram.messenger.debug.DebugConfig.getDebugCameraMetrics;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
-import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -18,8 +18,6 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothProfile;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -31,17 +29,8 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
 import android.hardware.Camera;
-import android.media.AudioFormat;
-import android.media.AudioManager;
-import android.media.AudioRecord;
-import android.media.AudioTimestamp;
-import android.media.MediaCodec;
-import android.media.MediaCodecInfo;
-import android.media.MediaFormat;
-import android.media.MediaRecorder;
 import android.net.Uri;
 import android.opengl.EGL14;
-import android.opengl.EGLExt;
 import android.opengl.GLES11Ext;
 import android.opengl.GLES20;
 import android.opengl.GLUtils;
@@ -52,8 +41,9 @@ import android.os.Message;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
-import android.view.Surface;
+import android.view.ScaleGestureDetector;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
@@ -64,11 +54,23 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.RequiresApi;
+import androidx.camera.core.Preview;
 import androidx.core.graphics.ColorUtils;
-
 import androidx.media3.exoplayer.ExoPlayer;
+
+import com.exteragram.messenger.ExteraConfig;
+import com.exteragram.messenger.camera.CameraDebugUtils;
+import com.exteragram.messenger.camera.CameraXSession;
+import com.exteragram.messenger.camera.InstantCameraZoomSlider;
+import com.exteragram.messenger.camera.RoundVideoEncoder;
+import com.exteragram.messenger.camera.RoundVideoUiHelper;
+import com.exteragram.messenger.CameraType;
+import com.exteragram.messenger.VideoMessagesCamera;
+import com.exteragram.messenger.debug.DebugOverlayView;
+import com.exteragram.messenger.debug.DebugConfig;
+import com.exteragram.messenger.utils.system.SystemUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -77,7 +79,6 @@ import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.DispatchQueue;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
-import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
@@ -93,8 +94,6 @@ import org.telegram.messenger.camera.CameraController;
 import org.telegram.messenger.camera.CameraInfo;
 import org.telegram.messenger.camera.CameraSession;
 import org.telegram.messenger.camera.Size;
-import org.telegram.messenger.video.MP4Builder;
-import org.telegram.messenger.video.Mp4Movie;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
@@ -108,8 +107,6 @@ import org.telegram.ui.Stories.recorder.StoryEntry;
 
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.IOException;
-import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
@@ -117,8 +114,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Timer;
 import java.util.TimerTask;
-import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import javax.microedition.khronos.egl.EGL10;
 import javax.microedition.khronos.egl.EGLConfig;
@@ -128,8 +126,6 @@ import javax.microedition.khronos.egl.EGLSurface;
 
 @SuppressLint("ViewConstructor")
 public class InstantCameraView extends InstantCameraViewBase implements NotificationCenter.NotificationCenterDelegate {
-
-    public boolean WRITE_TO_FILE_IN_BACKGROUND;
 
     private int currentAccount = UserConfig.selectedAccount;
     private InstantViewCameraContainer cameraContainer;
@@ -141,7 +137,9 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
     private final FlashViews flashViews;
     private RLottieDrawable flashOnDrawable, flashOffDrawable;
     private RLottieDrawable switchCameraDrawable;
+    private ItemOptions itemOptions;
     private ImageView muteImageView;
+    private InstantCameraZoomSlider zoomSlider;
     private float progress;
     private CameraInfo selectedCamera;
     private boolean isFrontface = true;
@@ -167,6 +165,9 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
 
     private AnimatorSet animatorSet;
 
+    private float cameraZoom;
+    private boolean zoomWas;
+
     private boolean deviceHasGoodCamera;
     private boolean requestingPermissions;
     private File cameraFile;
@@ -183,9 +184,9 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
     private Size aspectRatio = SharedConfig.roundCamera16to9 ? new Size(16, 9) : new Size(4, 3);
     private TextureView textureView;
     private BackupImageView textureOverlayView;
-    private final boolean useCamera2 = SharedConfig.isUsingCamera2(currentAccount);
+    private final boolean useCamera2 = ExteraConfig.getCameraType() == CameraType.CAMERA_2;
     private CameraSession cameraSession;
-    private boolean bothCameras;
+    private volatile boolean bothCameras;
     private Camera2Session[] camera2Sessions = new Camera2Session[2];
     private Camera2Session camera2SessionCurrent;
     private boolean needDrawFlickerStub;
@@ -194,6 +195,10 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
     private volatile int legacyCameraSwitchTargetSurface;
     private volatile boolean legacyCameraSwitchAwaitingFrame;
     private volatile String legacyCameraSwitchPath;
+
+    private CameraXSession.CameraLifecycle camLifecycle;
+    private volatile CameraXSession cameraXSession;
+    private final ScaleGestureDetector scaleGestureDetector;
 
     private boolean isCameraSessionInitiated() {
         if (useCamera2) {
@@ -231,6 +236,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
 
     private FloatBuffer vertexBuffer;
     private FloatBuffer textureBuffer;
+    private final float[] textureCoordsData = new float[8];
     private FloatBuffer oldTextureTextureBuffer;
     private float scaleX;
     private float scaleY;
@@ -244,8 +250,6 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
 
     float pinchStartDistance;
 
-    float pinchScale;
-
     boolean isInPinchToZoomTouchMode;
     boolean maybePinchToZoomTouchMode;
 
@@ -255,13 +259,10 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
     private boolean updateTextureViewSize;
     private final Theme.ResourcesProvider resourcesProvider;
 
-    private final static int audioSampleRate = 48000;
-
     private static final int[] ALLOW_BIG_CAMERA_WHITELIST = {
             285904780, // XIAOMI (Redmi Note 7)
             -1394191079 // samsung a31
     };
-    private boolean allowSendingWhileRecording;
 
     private final LinearLayout buttonsLayout;
     private final int buttonsSizePx;
@@ -272,7 +273,6 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         super(context);
         buttonsSizePx = dp(isNewDesign ? 24 : 28);
 
-        WRITE_TO_FILE_IN_BACKGROUND = false;//SharedConfig.deviceIsAboveAverage();
         this.resourcesProvider = resourcesProvider;
         parentView = delegate.getFragmentView();
         setWillNotDraw(false);
@@ -295,8 +295,35 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         rect = new RectF();
 
         flashViews = new FlashViews(getContext(), null, this, null);
-        flashViews.setWarmth(.5f);
+        RoundVideoUiHelper.applyFlashSettings(flashViews);
+
         addView(flashViews.backgroundView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
+
+        scaleGestureDetector = new ScaleGestureDetector(getContext(), new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override
+            public boolean onScaleBegin(@NonNull ScaleGestureDetector detector) {
+                cancelZoomAnimations();
+                zoomSlider.beginPinchZoomGesture();
+                return true;
+            }
+
+            @Override
+            public boolean onScale(@NonNull ScaleGestureDetector detector) {
+                if (cameraXSession != null) {
+                    zoomSlider.scaleCameraXZoom(
+                            (float) Math.pow(detector.getScaleFactor(), 2)
+                    );
+                    cameraZoom = cameraXSession.getLinearZoom();
+                }
+                return true;
+            }
+
+            @Override
+            public void onScaleEnd(@NonNull ScaleGestureDetector detector) {
+                finishZoom();
+                super.onScaleEnd(detector);
+            }
+        });
 
         cameraContainer = new InstantViewCameraContainer(context) {
             @Override
@@ -317,6 +344,14 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 outline.setOval(0, 0, textureViewSize, textureViewSize);
             }
         });
+        cameraContainer.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                if (cameraXSession != null) {
+                    cameraXSession.focusToPoint(event.getX(), event.getY(), v.getWidth(), v.getHeight());
+                }
+            }
+            return false;
+        });
         cameraContainer.setClipToOutline(true);
         cameraContainer.setWillNotDraw(false);
 
@@ -335,24 +370,39 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         switchCameraButton.setContentDescription(LocaleController.getString(R.string.AccDescrSwitchCamera));
         buttonsLayout.addView(switchCameraButton, LayoutHelper.createLinear(44, 44));
         switchCameraButton.setOnClickListener(v -> {
-            if (!cameraReady || !isCameraSessionInitiated() || cameraThread == null) {
+            if (!isCameraReady()) {
                 return;
             }
-            if (!bothCameras) {
-                switchCamera();
+            boolean isCameraXDual = ExteraConfig.getCameraType() == CameraType.CAMERA_X && cameraXSession != null && cameraXSession.isDualMode();
+            if (ExteraConfig.getCameraType() != CameraType.CAMERA_X) {
+                if (!bothCameras) {
+                    switchCamera();
+                }
+            } else {
+                if (!isCameraXDual) {
+                    switchCameraX();
+                }
             }
+
             if (switchCameraDrawable != null) {
                 switchCameraDrawable.setCurrentFrame(0);
                 switchCameraDrawable.start();
             }
+
+            if (ExteraConfig.getCameraType() == CameraType.CAMERA_X && !isCameraXDual) {
+                return;
+            }
+
             flipAnimationInProgress = true;
             ValueAnimator valueAnimator = ValueAnimator.ofFloat(0, 1f);
-            valueAnimator.setDuration(580);
+            valueAnimator.setDuration(450);
             valueAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
             final boolean[] didSwap = new boolean[1];
             Runnable doSwap = () -> {
-                if (bothCameras) {
+                if (bothCameras && ExteraConfig.getCameraType() != CameraType.CAMERA_X) {
                     switchCamera();
+                } else if (isCameraXDual) {
+                    switchCameraX();
                 }
             };
             cameraContainer.setCameraDistance(cameraContainer.getMeasuredHeight() * 8f);
@@ -395,6 +445,23 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
             flashing = !flashing;
             updateFlash();
         });
+        flashButton.setOnLongClickListener(e -> {
+            if (!isFrontface || !isCameraReady()) {
+                return false;
+            }
+            boolean wasEnabled = flashing;
+            if (!flashing) {
+                flashing = true;
+                updateFlash();
+            }
+            itemOptions = RoundVideoUiHelper.showFlashOptions(this, resourcesProvider, flashButton, flashViews, () -> {
+                if (!wasEnabled) {
+                    flashing = false;
+                    updateFlash();
+                }
+            });
+            return true;
+        });
         updateFlash();
 
         if (!isNewDesign) {
@@ -433,6 +500,22 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         };
         addView(textureOverlayView, new LayoutParams(AndroidUtilities.roundPlayingMessageSize, AndroidUtilities.roundPlayingMessageSize, Gravity.CENTER));
 
+        zoomSlider = new InstantCameraZoomSlider(context, resourcesProvider);
+        zoomSlider.setOnCameraZoomChangeListener((zoom, fromSlider) -> {
+            if (fromSlider) {
+                cancelZoomAnimations();
+            }
+            cameraZoom = zoom;
+        });
+        zoomSlider.setOpenAlpha(0.0f);
+        addView(zoomSlider, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+
+        if (getDebugCameraMetrics()) {
+            DebugOverlayView cameraDebugOverlayView = new DebugOverlayView(context);
+            cameraDebugOverlayView.setDataSource(this::populateCameraDebugOverlay);
+            addView(cameraDebugOverlayView, DebugOverlayView.createLayoutParams());
+        }
+
         setVisibilityFromPause = false;
         setVisibility(INVISIBLE);
     }
@@ -442,6 +525,8 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         drawable.setPadding(dp(6));
         drawable.setRadius(dp(21));
         buttonsLayout.setBackground(drawable);
+
+        zoomSlider.setBlurBackground(factory.create(zoomSlider, colorProvider));
     }
 
     private Boolean wasFlashing;
@@ -450,26 +535,29 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
     private void updateFlash() {
         final boolean shouldFrontFlash = flashing && recording && isFrontface;
         if (frontFlashing != shouldFrontFlash) {
-            if (frontFlashing = shouldFrontFlash) {
+            frontFlashing = shouldFrontFlash;
+            if (frontFlashing) {
                 flashViews.flashIn(null);
             } else {
                 flashViews.flashOut();
             }
         }
 
-        if (useCamera2) {
-            if (camera2Sessions[1] != null) {
-                camera2Sessions[1].setFlash(flashing && !isFrontface && recording);
+        boolean wantTorch = flashing && recording;
+
+        if (ExteraConfig.getCameraType() != CameraType.CAMERA_X) {
+            if (useCamera2) {
+                if (camera2SessionCurrent != null) {
+                    camera2SessionCurrent.setFlash(wantTorch && !isFrontface);
+                }
+            } else {
+                if (cameraSession != null) {
+                    cameraSession.setTorchEnabled(wantTorch && !isFrontface);
+                }
             }
         } else {
-            if (cameraSession != null) {
-//                final String mode = (
-//                    (flashing && !isFrontface && recording) ?
-//                        (cameraSession.availableFlashModes != null && cameraSession.availableFlashModes.contains(Camera.Parameters.FLASH_MODE_TORCH) ? Camera.Parameters.FLASH_MODE_TORCH : Camera.Parameters.FLASH_MODE_ON) :
-//                        Camera.Parameters.FLASH_MODE_OFF
-//                );
-//                cameraSession.setCurrentFlashMode(mode);
-                cameraSession.setTorchEnabled(flashing && !isFrontface && recording);
+            if (isCameraReady() && cameraXSession != null) {
+                cameraXSession.setTorchEnabled(wantTorch);
             }
         }
 
@@ -525,6 +613,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 textureOverlayView.getLayoutParams().width = textureOverlayView.getLayoutParams().height = textureViewSize;
                 cameraContainer.getLayoutParams().width = cameraContainer.getLayoutParams().height = textureViewSize;
                 ((LayoutParams) muteImageView.getLayoutParams()).topMargin = textureViewSize / 2 - dp(24);
+                zoomSlider.setTextureViewSize(textureViewSize);
                 textureOverlayView.setRoundRadius(textureViewSize / 2);
                 cameraContainer.invalidateOutline();
             }
@@ -599,19 +688,40 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
     }
 
     public void destroy(boolean async) {
-        if (useCamera2) {
-            for (int a = 0; a < camera2Sessions.length; ++a) {
-                if (camera2Sessions[a] != null) {
-                    camera2Sessions[a].destroy(async);
-                    camera2Sessions[a] = null;
+        cancelZoomAnimations();
+        zoomSlider.unbindSession();
+        if (ExteraConfig.getCameraType() != CameraType.CAMERA_X) {
+            if (useCamera2) {
+                for (int a = 0; a < camera2Sessions.length; ++a) {
+                    if (camera2Sessions[a] != null) {
+                        camera2Sessions[a].destroy(async);
+                        camera2Sessions[a] = null;
+                    }
+                }
+                camera2SessionCurrent = null;
+            } else {
+                if (cameraSession != null) {
+                    cameraSession.destroy();
+                    CameraController.getInstance().close(cameraSession, !async ? new CountDownLatch(1) : null, null);
+                    cameraSession = null;
                 }
             }
         } else {
-            if (cameraSession != null) {
-                cameraSession.destroy();
-                CameraController.getInstance().close(cameraSession, !async ? new CountDownLatch(1) : null, null);
-            }
+            releaseCameraXSession();
         }
+    }
+
+    private void releaseCameraXSession() {
+        if (cameraXSession == null) {
+            return;
+        }
+        zoomSlider.unbindSession();
+        try {
+            cameraXSession.closeCamera();
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        cameraXSession = null;
     }
 
     @Override
@@ -621,7 +731,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         rect.set(x - dp(8), y - dp(8), x + cameraContainer.getMeasuredWidth() + dp(8), y + cameraContainer.getMeasuredHeight() + dp(8));
         if (recording) {
             recordedTime = System.currentTimeMillis() - recordStartTime + recordPlusTime;
-            progress = Math.min(1f, recordedTime / 60000.0f);
+            progress = Math.min(1f, recordedTime / (float) SystemUtils.getRoundVideoMaxDurationMs());
             invalidate();
         }
 
@@ -635,6 +745,57 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         }
     }
 
+    private void populateCameraDebugOverlay(DebugOverlayView.ContentBuilder builder) {
+        builder.title("InstantCamera")
+                .kv("front", isFrontface)
+                .kv("recording", recording)
+                .kv("ready", cameraReady)
+                .kv("dual", bothCameras)
+                .kv("surface", surfaceIndex)
+                .kv("flash", flashing)
+                .kv("frontFlash", frontFlashing)
+                .kv("texture", cameraTextureAvailable)
+                .line("preview0=" + CameraDebugUtils.formatCameraSize(previewSize[0]))
+                .line("preview1=" + CameraDebugUtils.formatCameraSize(previewSize[1]))
+                .line("zoom.stops=" + CameraDebugUtils.formatZoomStops(zoomSlider.getToggleStops()))
+                .line("zoom.lenses=" + CameraDebugUtils.formatZoomStops(zoomSlider.getOpticalZoomRatios()));
+
+        if (ExteraConfig.getCameraType() == CameraType.CAMERA_X) {
+            builder.section("CameraX");
+            if (cameraXSession == null) {
+                builder.line("session=null");
+                return;
+            }
+            builder.kv("cx.init", cameraXSession.isInitiated())
+                    .kv("cx.ready", cameraXSession.isReady())
+                    .kv("cx.dual", cameraXSession.isDualMode())
+                    .kv("cx.front", cameraXSession.isFrontface())
+                    .line("cx.zoom=" + CameraDebugUtils.safeCameraXZoomRatio(cameraXSession) + " [" + CameraDebugUtils.safeCameraXMinZoomRatio(cameraXSession) + ".." + CameraDebugUtils.safeCameraXMaxZoomRatio(cameraXSession) + "]")
+                    .line("cx.fpsRanges=" + CameraDebugUtils.getCameraXSupportedFpsRanges(cameraXSession))
+                    .line("bound=" + CameraDebugUtils.getCameraXBoundCameraList(cameraXSession))
+                    .line("avail=" + CameraDebugUtils.getCameraXAvailableCameraList(cameraXSession))
+                    .line("phys=" + CameraDebugUtils.getCameraXPhysicalCameraList(cameraXSession));
+        } else if (useCamera2) {
+            builder.section("Camera2");
+            if (camera2SessionCurrent == null) {
+                builder.line("session=null");
+                return;
+            }
+            builder.kv("c2.init", camera2SessionCurrent.isInitiated())
+                    .kv("c2.flash", camera2SessionCurrent.getFlash())
+                    .kv("c2.both", bothCameras)
+                    .line("c2.zoom=" + camera2SessionCurrent.getZoom() + " [" + camera2SessionCurrent.getMinZoom() + ".." + camera2SessionCurrent.getMaxZoom() + "]")
+                    .line("c2.fpsRanges=" + CameraDebugUtils.getCamera2SupportedFpsRanges(camera2SessionCurrent))
+                    .line("ids=" + CameraDebugUtils.getCamera2CameraList(getContext()));
+        } else {
+            builder.section("Camera1")
+                    .kv("c1.init", cameraSession != null && cameraSession.isInitied())
+                    .kv("c1.zoom", cameraZoom)
+                    .line("c1.fpsRanges=" + CameraDebugUtils.getLegacySupportedFpsRanges(cameraSession))
+                    .line("ids=" + CameraDebugUtils.getLegacyCameraList());
+        }
+    }
+
     private boolean setVisibilityFromPause;
     @Override
     public void setVisibility(int visibility) {
@@ -644,6 +805,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         cameraContainer.setAlpha(0.0f);
         textureOverlayView.setAlpha(0.0f);
         muteImageView.setAlpha(0.0f);
+        zoomSlider.setOpenAlpha(0.0f);
         muteImageView.setScaleX(1.0f);
         muteImageView.setScaleY(1.0f);
         cameraContainer.setScaleX(setVisibilityFromPause ? 1f : 0.1f);
@@ -682,11 +844,15 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.audioRecordTooShort, recordingGuid, true, (int) recordedTime);
                 startAnimation(false, false);
                 MediaController.getInstance().requestRecordAudioFocus(false);
-            } else {
-                videoEncoder.pause();
+            } else if (videoEncoder != null) {
+                if (previewFile != null) {
+                    previewFile.delete();
+                }
+                previewFile = StoryEntry.makeCacheFile(currentAccount, true);
+                videoEncoder.pause(previewFile);
             }
         } else if (videoEncoder != null) {
-            videoEncoder.resume();
+            // recording resumes when the new camera GL thread calls startRecording
             hideCamera(false);
             if (videoPlayer != null) {
                 videoPlayer.releasePlayer(true);
@@ -702,6 +868,11 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         }
     }
 
+    @Override
+    public void setFrontface(boolean isFrontface) {
+        this.isFrontface = isFrontface;
+    }
+
     public boolean isPaused() {
         return !recording;
     }
@@ -710,6 +881,8 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         if (textureView != null) {
             return;
         }
+
+        camLifecycle = new CameraXSession.CameraLifecycle();
 
         if (switchCameraDrawable == null) {
             switchCameraDrawable = new RLottieDrawable(R.raw.roundcamera_flip, buttonsSizePx, buttonsSizePx);
@@ -736,8 +909,8 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         cameraReady = false;
         selectedCamera = null;
         if (!fromPaused) {
-            if (!useCamera2) {
-                isFrontface = true;
+            if (ExteraConfig.getVideoMessagesCamera() != VideoMessagesCamera.ASK) {
+                isFrontface = ExteraConfig.getVideoMessagesCamera() == VideoMessagesCamera.FRONT;
             }
             updateFlash();
             recordedTime = 0;
@@ -785,7 +958,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
             if (bothCameras) {
                 for (int a = 0; a < 2; ++a) {
                     if (camera2Sessions[a] == null) {
-                        camera2Sessions[a] = Camera2Session.create(a == 0, MessagesController.getInstance(UserConfig.selectedAccount).roundVideoSize, MessagesController.getInstance(UserConfig.selectedAccount).roundVideoSize);
+                        camera2Sessions[a] = Camera2Session.create(a == 0, SystemUtils.getRoundVideoResolution(), SystemUtils.getRoundVideoResolution());
                         if (camera2Sessions[a] != null) {
                             camera2Sessions[a].setRecordingVideo(true);
                             previewSize[a] = new Size(camera2Sessions[a].getPreviewWidth(), camera2Sessions[a].getPreviewHeight());
@@ -797,6 +970,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 if (camera2SessionCurrent != null && camera2Sessions[isFrontface ? 1 : 0] == null) {
                     bothCameras = false;
                 }
+                surfaceIndex = bothCameras && !isFrontface ? 1 : 0;
                 if (BuildVars.LOGS_ENABLED) {
                     FileLog.d("InstantCamera legacy switch capability: dual=" + bothCameras
                             + ", initialFacing=" + (isFrontface ? "FRONT" : "BACK")
@@ -805,11 +979,26 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 }
                 if (camera2SessionCurrent == null) return;
             } else {
-                camera2SessionCurrent = camera2Sessions[isFrontface ? 0 : 1] = Camera2Session.create(isFrontface, MessagesController.getInstance(UserConfig.selectedAccount).roundVideoSize, MessagesController.getInstance(UserConfig.selectedAccount).roundVideoSize);
+                surfaceIndex = 0;
+                camera2SessionCurrent = camera2Sessions[isFrontface ? 0 : 1] = Camera2Session.create(isFrontface, SystemUtils.getRoundVideoResolution(), SystemUtils.getRoundVideoResolution());
                 if (camera2SessionCurrent == null) return;
                 camera2SessionCurrent.setRecordingVideo(true);
                 previewSize[0] = new Size(camera2SessionCurrent.getPreviewWidth(), camera2SessionCurrent.getPreviewHeight());
             }
+            bindCamera2ZoomSlider(camera2SessionCurrent);
+        } else if (ExteraConfig.getCameraType() == CameraType.CAMERA_X) {
+            bothCameras = CameraXSession.isRoundDualAvailable(getContext());
+            surfaceIndex = bothCameras && !isFrontface ? 1 : 0;
+            if (previewSize[0] == null) {
+                int size = SystemUtils.getRoundVideoResolution();
+                previewSize[0] = new Size(size, size);
+            }
+            if (previewSize[1] == null) {
+                previewSize[1] = previewSize[0];
+            }
+        } else {
+            bothCameras = false;
+            surfaceIndex = 0;
         }
         textureView = new TextureView(getContext());
         textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
@@ -840,21 +1029,29 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
 
             @Override
             public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
+                cancelZoomAnimations();
+                zoomSlider.unbindSession();
                 if (cameraThread != null) {
                     cameraThread.shutdown(0, true, 0, 0, 0, 0);
                     cameraThread = null;
                 }
-                if (useCamera2) {
-                    for (int a = 0; a < camera2Sessions.length; ++a) {
-                        if (camera2Sessions[a] != null) {
-                            camera2Sessions[a].destroy(false);
-                            camera2Sessions[a] = null;
+                if (ExteraConfig.getCameraType() != CameraType.CAMERA_X) {
+                    if (useCamera2) {
+                        for (int a = 0; a < camera2Sessions.length; ++a) {
+                            if (camera2Sessions[a] != null) {
+                                camera2Sessions[a].destroy(false);
+                                camera2Sessions[a] = null;
+                            }
+                        }
+                        camera2SessionCurrent = null;
+                    } else {
+                        if (cameraSession != null) {
+                            CameraController.getInstance().close(cameraSession, null, null);
+                            cameraSession = null;
                         }
                     }
                 } else {
-                    if (cameraSession != null) {
-                        CameraController.getInstance().close(cameraSession, null, null);
-                    }
+                    releaseCameraXSession();
                 }
                 return true;
             }
@@ -911,6 +1108,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         });
         animatorSet.playTogether(
                 ObjectAnimator.ofFloat(buttonsLayout, View.ALPHA, open ? 1.0f : 0.0f),
+                ObjectAnimator.ofFloat(zoomSlider, InstantCameraZoomSlider.OPEN_ALPHA, open ? 1.0f : 0.0f),
                 ObjectAnimator.ofFloat(muteImageView, View.ALPHA, 0.0f),
                 ObjectAnimator.ofInt(paint, AnimationProperties.PAINT_ALPHA, open ? 255 : 0),
                 ObjectAnimator.ofFloat(cameraContainer, View.ALPHA, open ? 1.0f : 0.0f),
@@ -945,6 +1143,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
     private void updateTranslationY() {
         textureOverlayView.setTranslationY(animationTranslationY + panTranslationY);
         cameraContainer.setTranslationY(animationTranslationY + panTranslationY);
+        zoomSlider.setBaseTranslationY(animationTranslationY + panTranslationY);
     }
 
     public RectF getCameraRect() {
@@ -983,7 +1182,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         }
         if (state == 4) {
             if (videoEncoder != null && recordedTime > 800) {
-                videoEncoder.stopRecording(VideoRecorder.ENCODER_SEND_SEND, new SendOptions(notify, scheduleDate, scheduleRepeatPeriod, ttl, effectId, stars));
+                requestStopRecording(ENCODER_SEND_SEND, new SendOptions(notify, scheduleDate, scheduleRepeatPeriod, ttl, effectId, stars));
                 return;
             }
             if (BuildVars.DEBUG_VERSION && !cameraFile.exists()) {
@@ -1004,7 +1203,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 long endTime = videoEditedInfo.endTime >= 0 ? videoEditedInfo.endTime : videoEditedInfo.estimatedDuration;
                 videoEditedInfo.estimatedDuration = endTime - startTime;
                 videoEditedInfo.estimatedSize = Math.max(1, (long) (size * (videoEditedInfo.estimatedDuration / totalDuration)));
-                videoEditedInfo.bitrate = 1000000;
+                videoEditedInfo.bitrate = SystemUtils.getRoundVideoBitrate() * 1024;
                 if (videoEditedInfo.startTime > 0) {
                     videoEditedInfo.startTime *= 1000;
                 }
@@ -1063,18 +1262,19 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
     private void saveLastCameraBitmap() {
         Bitmap bitmap = textureView.getBitmap();
         if (bitmap != null && bitmap.getPixel(0, 0) != 0) {
-            lastBitmap = Bitmap.createScaledBitmap(textureView.getBitmap(), 50, 50, true);
-            if (lastBitmap != null) {
-                Utilities.blurBitmap(lastBitmap, 7);
+            final Bitmap thumb = Bitmap.createScaledBitmap(bitmap, 50, 50, true);
+            lastBitmap = thumb;
+            Utilities.blurBitmap(thumb, 7);
+            Utilities.globalQueue.postRunnable(() -> {
                 try {
                     File file = new File(ApplicationLoader.getFilesDirFixed(), "icthumb.jpg");
                     FileOutputStream stream = new FileOutputStream(file);
-                    lastBitmap.compress(Bitmap.CompressFormat.JPEG, 87, stream);
+                    thumb.compress(Bitmap.CompressFormat.JPEG, 87, stream);
                     stream.close();
                 } catch (Throwable ignore) {
 
                 }
-            }
+            });
         }
     }
 
@@ -1097,7 +1297,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
             cameraThread.shutdown(0, true, 0, 0, 0, 0);
             cameraThread = null;
         } else if (videoEncoder != null) {
-            videoEncoder.stopRecording(VideoRecorder.ENCODER_SEND_CANCEL, new SendOptions(true, 0, 0, 0, 0, 0));
+            requestStopRecording(ENCODER_SEND_CANCEL, new SendOptions(true, 0, 0, 0, 0, 0));
         }
         if (cameraFile != null) {
             if (BuildVars.LOGS_ENABLED) {
@@ -1114,6 +1314,11 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
 
     public View getButtonsLayout() {
         return buttonsLayout;
+    }
+
+    @Override
+    public InstantCameraZoomSlider getZoomSlider() {
+        return zoomSlider;
     }
 
     public View getMuteImageView() {
@@ -1142,7 +1347,28 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         cameraContainer.setImageReceiver(null);
     }
 
+    private void bindCamera2ZoomSlider(Camera2Session session) {
+        if (session == null) {
+            zoomSlider.unbindSession();
+            return;
+        }
+        cameraZoom = session.getZoom();
+        zoomSlider.bindSession(session);
+        session.whenDone(() -> {
+            if (camera2SessionCurrent == session
+                    && ExteraConfig.getCameraType() == CameraType.CAMERA_2) {
+                cameraZoom = session.getZoom();
+                zoomSlider.bindSession(session);
+            }
+        });
+    }
+
     private void switchCamera() {
+        if (cameraThread == null) {
+            return;
+        }
+        cancelZoomAnimations();
+        zoomSlider.beginCameraSwitch();
         legacyCameraSwitchStartedNs = SystemClock.elapsedRealtimeNanos();
         legacyCameraSwitchSequence++;
         legacyCameraSwitchTargetSurface = useCamera2 && bothCameras
@@ -1165,11 +1391,15 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 textureOverlayView.setAlpha(1f);
             }
         }
-        isFrontface = !isFrontface;
+        isFrontface ^= true;
+        if (ExteraConfig.getRememberLastUsedCamera() && ExteraConfig.getVideoMessagesCamera() != VideoMessagesCamera.ASK) {
+            ExteraConfig.setVideoMessagesCamera(isFrontface ? VideoMessagesCamera.FRONT : VideoMessagesCamera.REAR);
+        }
         updateFlash();
         if (useCamera2) {
             if (bothCameras) {
                 camera2SessionCurrent = camera2Sessions[isFrontface ? 0 : 1];
+                bindCamera2ZoomSlider(camera2SessionCurrent);
                 cameraThread.flipSurfaces();
                 return;
             } else {
@@ -1178,7 +1408,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                     camera2SessionCurrent = null;
                     camera2Sessions[isFrontface ? 1 : 0] = null;
                 }
-                camera2SessionCurrent = camera2Sessions[isFrontface ? 0 : 1] = Camera2Session.create(isFrontface, MessagesController.getInstance(UserConfig.selectedAccount).roundVideoSize, MessagesController.getInstance(UserConfig.selectedAccount).roundVideoSize);
+                camera2SessionCurrent = camera2Sessions[isFrontface ? 0 : 1] = Camera2Session.create(isFrontface, SystemUtils.getRoundVideoResolution(), SystemUtils.getRoundVideoResolution());
                 if (camera2SessionCurrent == null) {
                     legacyCameraSwitchAwaitingFrame = false;
                     logLegacyCameraSwitchStage("failed: Camera2Session.create returned null");
@@ -1187,6 +1417,7 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 camera2SessionCurrent.setRecordingVideo(true);
                 previewSize[0] = new Size(camera2SessionCurrent.getPreviewWidth(), camera2SessionCurrent.getPreviewHeight());
                 cameraThread.setCurrentSession(camera2SessionCurrent);
+                bindCamera2ZoomSlider(camera2SessionCurrent);
             }
         } else {
             if (cameraSession != null) {
@@ -1197,7 +1428,46 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         }
         initCamera();
         cameraReady = false;
+        cameraZoom = useCamera2 && camera2SessionCurrent != null
+                ? camera2SessionCurrent.getZoom()
+                : 0.0f;
         cameraThread.reinitForNewCamera();
+    }
+
+    private void switchCameraX() {
+        if (ExteraConfig.getCameraType() != CameraType.CAMERA_X) {
+            return;
+        }
+        cancelZoomAnimations();
+
+        boolean actualDualMode = cameraXSession != null && cameraXSession.isDualMode();
+
+        isFrontface ^= true;
+        if (ExteraConfig.getRememberLastUsedCamera() && ExteraConfig.getVideoMessagesCamera() != VideoMessagesCamera.ASK) {
+            ExteraConfig.setVideoMessagesCamera(isFrontface ? VideoMessagesCamera.FRONT : VideoMessagesCamera.REAR);
+        }
+        updateFlash();
+
+        if (actualDualMode) {
+            if (cameraThread != null) {
+                cameraThread.flipSurfaces();
+            }
+
+            if (cameraXSession != null) {
+                cameraXSession.switchCamera();
+                zoomSlider.bindSession(cameraXSession);
+            }
+            return;
+        }
+
+        cameraReady = false;
+        cameraZoom = 0;
+        if (cameraXSession != null) {
+            cameraXSession.switchCamera();
+            zoomSlider.bindSession(cameraXSession);
+        } else {
+            cameraThread.reinitForNewCamera();
+        }
     }
 
     private void logLegacyCameraSwitchStage(String stage) {
@@ -1244,8 +1514,10 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
 
         ArrayList<Size> previewSizes = selectedCamera.getPreviewSizes();
         ArrayList<Size> pictureSizes = selectedCamera.getPictureSizes();
+
         previewSize[0] = chooseOptimalSize(previewSizes);
         pictureSize = chooseOptimalSize(pictureSizes);
+
         if (previewSize[0].mWidth != pictureSize.mWidth) {
             boolean found = false;
             for (int a = previewSizes.size() - 1; a >= 0; a--) {
@@ -1378,62 +1650,96 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 logLegacyCameraSwitchStage("camera open submitted: surface=" + index);
             }
 
-            if (useCamera2) {
-                if (bothCameras) {
-                    if (camera2Sessions[index] != null) {
-                        camera2Sessions[index].open(surfaceTexture);
+            if (ExteraConfig.getCameraType() != CameraType.CAMERA_X) {
+                if (useCamera2) {
+                    if (bothCameras) {
+                        if (camera2Sessions[index] != null) {
+                            camera2Sessions[index].open(surfaceTexture);
+                        }
+                    } else {
+                        if (index == 1) return;
+                        cameraThread.setCurrentSession(camera2SessionCurrent);
+                        camera2SessionCurrent.open(surfaceTexture);
                     }
                 } else {
                     if (index == 1) return;
-                    cameraThread.setCurrentSession(camera2SessionCurrent);
-                    camera2SessionCurrent.open(surfaceTexture);
+                    surfaceTexture.setDefaultBufferSize(previewSize[0].getWidth(), previewSize[0].getHeight());
+                    CameraSession session = new CameraSession(selectedCamera, previewSize[0], pictureSize, ImageFormat.JPEG, true);
+                    cameraSession = session;
+                    updateFlash();
+                    cameraThread.setCurrentSession(session);
+                    CameraController.getInstance().openRound(session, surfaceTexture, () -> {
+                        if (cameraSession == session) {
+                            updateFlash();
+
+                            boolean updateScale = false;
+                            try {
+                                Camera.Size size = session.getCurrentPreviewSize();
+                                if (size.width != previewSize[0].getWidth() || size.height != previewSize[0].getHeight()) {
+                                    previewSize[0] = new Size(size.width, size.height);
+                                    FileLog.d("InstantCamera change preview size to w = " + previewSize[0].getWidth() + " h = " + previewSize[0].getHeight());
+                                }
+                            } catch (Exception e) {
+                                FileLog.e(e);
+                            }
+
+                            try {
+                                Camera.Size size = session.getCurrentPictureSize();
+                                if (size.width != pictureSize.getWidth() || size.height != pictureSize.getHeight()) {
+                                    pictureSize = new Size(size.width, size.height);
+                                    FileLog.d("InstantCamera change picture size to w = " + pictureSize.getWidth() + " h = " + pictureSize.getHeight());
+                                    updateScale = true;
+                                }
+                            } catch (Exception e) {
+                                FileLog.e(e);
+                            }
+                            if (BuildVars.LOGS_ENABLED) {
+                                FileLog.d("InstantCamera camera initied");
+                            }
+                            session.setInitied();
+                            zoomSlider.bindSession(session, cameraZoom);
+                            if (updateScale) {
+                                if (cameraThread != null) {
+                                    cameraThread.reinitForNewCamera();
+                                }
+                            }
+                        }
+                    }, () -> {
+                        if (cameraThread != null && cameraSession == session) {
+                            cameraThread.setCurrentSession(session);
+                        }
+                    });
                 }
             } else {
-                if (index == 1) return;
-                surfaceTexture.setDefaultBufferSize(previewSize[0].getWidth(), previewSize[0].getHeight());
-                cameraSession = new CameraSession(selectedCamera, previewSize[0], pictureSize, ImageFormat.JPEG, true);
-                updateFlash();
-                cameraThread.setCurrentSession(cameraSession);
-                CameraController.getInstance().openRound(cameraSession, surfaceTexture, () -> {
-                    if (cameraSession != null) {
-                        updateFlash();
-
-                        boolean updateScale = false;
-                        try {
-                            Camera.Size size = cameraSession.getCurrentPreviewSize();
-                            if (size.width != previewSize[0].getWidth() || size.height != previewSize[0].getHeight()) {
-                                previewSize[0] = new Size(size.width, size.height);
-                                FileLog.d("InstantCamera change preview size to w = " + previewSize[0].getWidth() + " h = " + previewSize[0].getHeight());
-                            }
-                        } catch (Exception e) {
-                            FileLog.e(e);
-                        }
-
-                        try {
-                            Camera.Size size = cameraSession.getCurrentPictureSize();
-                            if (size.width != pictureSize.getWidth() || size.height != pictureSize.getHeight()) {
-                                pictureSize = new Size(size.width, size.height);
-                                FileLog.d("InstantCamera change picture size to w = " + pictureSize.getWidth() + " h = " + pictureSize.getHeight());
-                                updateScale = true;
-                            }
-                        } catch (Exception e) {
-                            FileLog.e(e);
-                        }
-                        if (BuildVars.LOGS_ENABLED) {
-                            FileLog.d("InstantCamera camera initied");
-                        }
-                        cameraSession.setInitied();
-                        if (updateScale) {
-                            if (cameraThread != null) {
-                                cameraThread.reinitForNewCamera();
-                            }
-                        }
-                    }
-                }, () -> {
-                    if (cameraThread != null) {
-                        cameraThread.setCurrentSession(cameraSession);
+                Preview.SurfaceProvider provider = CameraXSession.createSurfaceProvider(getContext(), surfaceTexture, (width, height) -> {
+                    CameraGLThread thread = cameraThread;
+                    if (thread != null) {
+                        thread.setCameraXPreviewSize(index, width, height);
                     }
                 });
+
+                if (index == 0) {
+                    CameraXSession session = new CameraXSession(camLifecycle, provider);
+                    cameraXSession = session;
+                    session.initCamera(getContext(), isFrontface, bothCameras, () -> {
+                        if (cameraXSession != session) {
+                            return;
+                        }
+                        boolean actualDualMode = session.isDualMode();
+                        if (!actualDualMode && bothCameras && surfaceIndex != 0 && cameraThread != null) {
+                            cameraThread.flipSurfaces();
+                        }
+                        bothCameras = actualDualMode;
+                        if (cameraThread != null) cameraThread.setOrientation();
+                        zoomSlider.bindSession(session);
+                    });
+                    updateFlash();
+                } else if (bothCameras) {
+                    CameraXSession session = cameraXSession;
+                    if (session != null) {
+                        session.setSecondSurfaceProvider(provider);
+                    }
+                }
             }
         });
     }
@@ -1510,7 +1816,22 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         cameraFile = null;
     }
 
-    private VideoRecorder videoEncoder;
+    private RoundVideoEncoder videoEncoder;
+    private int encoderFrameRate = 30;
+
+    private int resolveEncoderFrameRate() {
+        if (!ExteraConfig.getExtendedFramesPerSecond()) {
+            return 30;
+        }
+        if (useCamera2) {
+            return camera2SessionCurrent != null ? camera2SessionCurrent.getRecordingFrameRate() : 30;
+        }
+        if (ExteraConfig.getCameraType() == CameraType.CAMERA_X) {
+            CameraXSession session = cameraXSession;
+            return session != null ? session.getRecordingFrameRate() : 30;
+        }
+        return 30;
+    }
 
     private Bitmap firstFrameThumb;
     private volatile int surfaceIndex;
@@ -1535,6 +1856,8 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         private final int DO_REINIT_MESSAGE = 2;
         private final int DO_SETSESSION_MESSAGE = 3;
         private final int DO_FLIP = 4;
+        private final int DO_SETORIENTATION_MESSAGE = 5;
+        private final int DO_SET_CAMERAX_PREVIEW_SIZE = 6;
 
         private int drawProgram;
         private int vertexMatrixHandle;
@@ -1549,12 +1872,20 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         private int surfaceWidth;
         private int surfaceHeight;
 
+        private volatile boolean running = true;
+
+        private final AtomicInteger pendingRenderMask = new AtomicInteger(0);
+        private final int[] surfaceGeneration = new int[2];
+        private final RoundVideoEncoder.FrameSnapshot frameSnapshotScratch = new RoundVideoEncoder.FrameSnapshot();
+
         public CameraGLThread(SurfaceTexture surface, int surfaceWidth, int surfaceHeight) {
-            super("CameraGLThread");
+            super("CameraGLThread", false);
             surfaceTexture = surface;
 
             this.surfaceWidth = surfaceWidth;
             this.surfaceHeight = surfaceHeight;
+            start();
+            postRunnable(() -> initied = initGL());
         }
 
         private void updateScale() {
@@ -1583,6 +1914,50 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
             }
             FileLog.d("InstantCamera camera scaleX = " + scaleX + " scaleY = " + scaleY);
 
+        }
+
+        private void updateTextureBuffer() {
+            updateScale();
+
+            float tX = 1.0f / scaleX / 2.0f;
+            float tY = 1.0f / scaleY / 2.0f;
+            float[] texData = {
+                    0.5f - tX, 0.5f - tY,
+                    0.5f + tX, 0.5f - tY,
+                    0.5f - tX, 0.5f + tY,
+                    0.5f + tX, 0.5f + tY
+            };
+
+            System.arraycopy(texData, 0, textureCoordsData, 0, 8);
+            textureBuffer = ByteBuffer.allocateDirect(texData.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+            textureBuffer.put(texData).position(0);
+        }
+
+        private void attachFrameListener(int index) {
+            final SurfaceTexture st = cameraSurface[index];
+            final int generation = surfaceGeneration[index];
+            st.setOnFrameAvailableListener(texture -> {
+                if (!running || cameraSurface[index] != texture || surfaceGeneration[index] != generation) {
+                    return;
+                }
+                cameraTextureAvailable = true;
+                requestRender(index == 0, index == 1);
+            }, getHandler());
+        }
+
+        private void fillFrameSnapshot(RoundVideoEncoder.FrameSnapshot snapshot, int index, int frameCameraId) {
+            SurfaceTexture st = cameraSurface[index];
+            snapshot.sourceTimestampNs = st.getTimestamp();
+            snapshot.arrivalTimeNs = System.nanoTime();
+            snapshot.cameraId = frameCameraId;
+            snapshot.surfaceIndex = index;
+            snapshot.textureId = cameraTexture[index];
+            st.getTransformMatrix(snapshot.stMatrix);
+            System.arraycopy(mMVPMatrix, 0, snapshot.mvpMatrix, 0, 16);
+            System.arraycopy(textureCoordsData, 0, snapshot.textureCoords, 0, 8);
+            Size size = previewSize[index];
+            snapshot.previewWidth = size != null ? size.getWidth() : 0;
+            snapshot.previewHeight = size != null ? size.getHeight() : 0;
         }
 
         private boolean initGL() {
@@ -1670,32 +2045,17 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 return false;
             }
 
-            updateScale();
-
-            float tX = 1.0f / scaleX / 2.0f;
-            float tY = 1.0f / scaleY / 2.0f;
             float[] verticesData = {
                     -1.0f, -1.0f, 0,
                     1.0f, -1.0f, 0,
                     -1.0f, 1.0f, 0,
                     1.0f, 1.0f, 0
             };
-            float[] texData = {
-                    0.5f - tX, 0.5f - tY,
-                    0.5f + tX, 0.5f - tY,
-                    0.5f - tX, 0.5f + tY,
-                    0.5f + tX, 0.5f + tY
-            };
-
-            if (videoEncoder == null) {
-                videoEncoder = new VideoRecorder();
-            }
 
             vertexBuffer = ByteBuffer.allocateDirect(verticesData.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
             vertexBuffer.put(verticesData).position(0);
 
-            textureBuffer = ByteBuffer.allocateDirect(texData.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
-            textureBuffer.put(texData).position(0);
+            updateTextureBuffer();
 
             android.opengl.Matrix.setIdentityM(mSTMatrix, 0);
 
@@ -1739,12 +2099,10 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
 
                 cameraSurface[a] = new SurfaceTexture(cameraTexture[a]);
-                final int i = a;
-                cameraSurface[a].setOnFrameAvailableListener(surfaceTexture -> {
-                    cameraTextureAvailable = true;
-                    requestRender(i == 0, i == 1);
-                });
-                createCamera(a, cameraSurface[a]);
+                attachFrameListener(a);
+                if (ExteraConfig.getCameraType() != CameraType.CAMERA_X || a == 0 || bothCameras) {
+                    createCamera(a, cameraSurface[a]);
+                }
             }
 
             if (BuildVars.LOGS_ENABLED) {
@@ -1762,6 +2120,9 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         }
 
         public void finish() {
+            surfaceGeneration[0]++;
+            surfaceGeneration[1]++;
+            pendingRenderMask.set(0);
             if (cameraSurface != null) {
                 for (int a = 0; a < 2; ++a) {
                     if (cameraSurface[a] != null) {
@@ -1813,16 +2174,36 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
             }
         }
 
+        public void setOrientation() {
+            Handler handler = getHandler();
+            if (handler != null) {
+                sendMessage(handler.obtainMessage(DO_SETORIENTATION_MESSAGE), 0);
+            }
+        }
+
+        public void setCameraXPreviewSize(int index, int width, int height) {
+            if (index < 0 || index >= previewSize.length || width <= 0 || height <= 0) {
+                return;
+            }
+            Handler handler = getHandler();
+            if (handler != null) {
+                sendMessage(handler.obtainMessage(DO_SET_CAMERAX_PREVIEW_SIZE, index, 0, new Size(width, height)), 0);
+            }
+        }
+
         public void flipSurfaces() {
             Handler handler = getHandler();
             if (handler != null) {
                 sendMessage(handler.obtainMessage(DO_FLIP), 0);
-                requestRender(true, true);
             }
         }
 
         private void onDraw(Integer cameraId, boolean updateTexImage1, boolean updateTexImage2) {
             if (!initied) {
+                return;
+            }
+
+            if (this.cameraId != null && !this.cameraId.equals(cameraId)) {
                 return;
             }
 
@@ -1835,10 +2216,25 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 }
             }
             if (updateTexImage1) {
-                cameraSurface[0].updateTexImage();
+                try {
+                    cameraSurface[0].updateTexImage();
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                    return;
+                }
             }
             if (updateTexImage2) {
-                cameraSurface[1].updateTexImage();
+                try {
+                    cameraSurface[1].updateTexImage();
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                    return;
+                }
+            }
+
+            boolean activeSurfaceUpdated = surfaceIndex == 0 ? updateTexImage1 : updateTexImage2;
+            if (ExteraConfig.getCameraType() == CameraType.CAMERA_X && bothCameras && !activeSurfaceUpdated) {
+                return;
             }
             boolean completesCameraSwitch = legacyCameraSwitchAwaitingFrame
                     && surfaceIndex == legacyCameraSwitchTargetSurface
@@ -1848,9 +2244,21 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
             boolean captureFirstFrameThumb = false;
             if (!recording) {
                 if (videoEncoder == null) {
-                    videoEncoder = new VideoRecorder();
+                    sentMedia = false;
+                    videoConvertFirstWrite = true;
+                    encoderFinishRequested = false;
+                    encoderSend = ENCODER_SEND_CANCEL;
+                    encoderSendOptions = null;
+                    keyframeThumbs.clear();
+                    if (generateKeyframeThumbsQueue != null) {
+                        generateKeyframeThumbsQueue.cleanupQueue();
+                        generateKeyframeThumbsQueue.recycle();
+                    }
+                    generateKeyframeThumbsQueue = new DispatchQueue("keyframes_thumb_queue");
+                    videoEncoder = new RoundVideoEncoder(new EncoderRenderer(), encoderCallback, isSecretChat);
+                    encoderFrameRate = resolveEncoderFrameRate();
                 }
-                if (videoEncoder.started) {
+                if (videoEncoder.isStarted()) {
                     if (!cameraReady) {
                         cameraReady = true;
                         AndroidUtilities.runOnUIThread(() -> textureOverlayView.animate().setDuration(120).alpha(0.0f).setInterpolator(new DecelerateInterpolator()).start());
@@ -1858,14 +2266,24 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                 } else {
                     captureFirstFrameThumb = true;
                 }
-                videoEncoder.startRecording(cameraFile, EGL14.eglGetCurrentContext());
-                int orientation;
-                if (currentSession instanceof CameraSession) {
-                    orientation = ((CameraSession) currentSession).getCurrentOrientation();
-                } else if (currentSession instanceof Camera2Session) {
-                    orientation = ((Camera2Session) currentSession).getCurrentOrientation();
+                AndroidUtilities.runOnUIThread(() -> {
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.stopAllHeavyOperations, 512);
+                });
+                encoderFile = cameraFile;
+                videoEncoder.startRecording(cameraFile, EGL14.eglGetCurrentContext(), encoderFrameRate);
+                recording = true;
+                int orientation = 0;
+                if (ExteraConfig.getCameraType() != CameraType.CAMERA_X) {
+                    if (currentSession instanceof CameraSession) {
+                        orientation = ((CameraSession) currentSession).getCurrentOrientation();
+                    } else if (currentSession instanceof Camera2Session) {
+                        orientation = ((Camera2Session) currentSession).getCurrentOrientation();
+                    }
                 } else {
-                    orientation = 0;
+                    CameraXSession session = cameraXSession;
+                    if (session != null) {
+                        orientation = session.getDisplayOrientation();
+                    }
                 }
                 if (orientation == 90 || orientation == 270) {
                     float temp = scaleX;
@@ -1877,7 +2295,8 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
             }
 
             if (videoEncoder != null && (surfaceIndex == 0 && updateTexImage1 || surfaceIndex == 1 && updateTexImage2)) {
-                videoEncoder.frameAvailable(cameraSurface[surfaceIndex], bothCameras ? surfaceIndex : cameraId, System.nanoTime());
+                fillFrameSnapshot(frameSnapshotScratch, surfaceIndex, bothCameras ? surfaceIndex : cameraId);
+                videoEncoder.frameAvailable(frameSnapshotScratch);
             }
 
             cameraSurface[surfaceIndex].getTransformMatrix(mSTMatrix);
@@ -1924,27 +2343,27 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         }
 
         @Override
-        public void run() {
-            initied = initGL();
-            super.run();
-        }
-
-        @Override
         public void handleMessage(Message inputMessage) {
             int what = inputMessage.what;
 
             switch (what) {
-                case DO_RENDER_MESSAGE:
-                    onDraw(inputMessage.arg1, (inputMessage.arg2 & 1) != 0, (inputMessage.arg2 & 2) != 0);
+                case DO_RENDER_MESSAGE: {
+                    int renderMask = pendingRenderMask.getAndSet(0);
+                    if (renderMask != 0) {
+                        onDraw(inputMessage.arg1, (renderMask & 1) != 0, (renderMask & 2) != 0);
+                    }
                     break;
+                }
                 case DO_SHUTDOWN_MESSAGE:
-                    finish();
+                    synchronized (this) {
+                        finish();
+                    }
                     if (recording && (!(inputMessage.obj instanceof SendOptions) || ((SendOptions) inputMessage.obj).ttl != -2) && videoEncoder != null) {
-                        videoEncoder.stopRecording(inputMessage.arg1, inputMessage.obj instanceof SendOptions ? (SendOptions) inputMessage.obj : null);
+                        requestStopRecording(inputMessage.arg1, inputMessage.obj instanceof SendOptions ? (SendOptions) inputMessage.obj : null);
                     }
                     Looper looper = Looper.myLooper();
                     if (looper != null) {
-                        looper.quit();
+                        looper.quitSafely();
                     }
                     break;
                 case DO_REINIT_MESSAGE: {
@@ -1954,6 +2373,13 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                         }
                         return;
                     }
+
+                    surfaceGeneration[0]++;
+                    Handler reinitHandler = getHandler();
+                    if (reinitHandler != null) {
+                        reinitHandler.removeMessages(DO_RENDER_MESSAGE);
+                    }
+                    int oldRenderMask = pendingRenderMask.getAndSet(0);
 
                     if (cameraSurface[0] != null) {
                         cameraSurface[0].getTransformMatrix(moldSTMatrix);
@@ -1976,26 +2402,16 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                     GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
 
                     cameraSurface[0] = new SurfaceTexture(cameraTexture[0]);
-                    cameraSurface[0].setOnFrameAvailableListener(surfaceTexture -> requestRender(true, false));
+                    attachFrameListener(0);
                     if (legacyCameraSwitchAwaitingFrame) {
                         logLegacyCameraSwitchStage("GL input recreated: surface=0");
                     }
                     createCamera(0, cameraSurface[0]);
 
-                    updateScale();
-
-                    float tX = 1.0f / scaleX / 2.0f;
-                    float tY = 1.0f / scaleY / 2.0f;
-
-                    float[] texData = {
-                            0.5f - tX, 0.5f - tY,
-                            0.5f + tX, 0.5f - tY,
-                            0.5f - tX, 0.5f + tY,
-                            0.5f + tX, 0.5f + tY
-                    };
-
-                    textureBuffer = ByteBuffer.allocateDirect(texData.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
-                    textureBuffer.put(texData).position(0);
+                    updateTextureBuffer();
+                    if ((oldRenderMask & 2) != 0 && cameraSurface[1] != null) {
+                        requestRender(false, true);
+                    }
                     break;
                 }
                 case DO_SETSESSION_MESSAGE: {
@@ -2027,21 +2443,26 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                         logLegacyCameraSwitchStage("GL surface flip applied: surface="
                                 + surfaceIndex);
                     }
-
-                    updateScale();
-
-                    float tX = 1.0f / scaleX / 2.0f;
-                    float tY = 1.0f / scaleY / 2.0f;
-
-                    float[] texData = {
-                            0.5f - tX, 0.5f - tY,
-                            0.5f + tX, 0.5f - tY,
-                            0.5f - tX, 0.5f + tY,
-                            0.5f + tX, 0.5f + tY
-                    };
-
-                    textureBuffer = ByteBuffer.allocateDirect(texData.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
-                    textureBuffer.put(texData).position(0);
+                    updateTextureBuffer();
+                    requestRender(true, true);
+                    break;
+                }
+                case DO_SETORIENTATION_MESSAGE: {
+                    CameraXSession session = cameraXSession;
+                    int rotationAngle = session != null ? session.getDisplayOrientation() : 0;
+                    android.opengl.Matrix.setIdentityM(mMVPMatrix, 0);
+                    if (rotationAngle != 0) {
+                        android.opengl.Matrix.rotateM(mMVPMatrix, 0, rotationAngle, 0, 0, 1);
+                    }
+                    break;
+                }
+                case DO_SET_CAMERAX_PREVIEW_SIZE: {
+                    int index = inputMessage.arg1;
+                    Size size = (Size) inputMessage.obj;
+                    previewSize[index] = size;
+                    if (index == surfaceIndex) {
+                        updateTextureBuffer();
+                    }
                     break;
                 }
             }
@@ -2050,92 +2471,41 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         public void shutdown(int send, boolean notify, int scheduleDate, int scheduleRepeatPeriod, int ttl, long effectId) {
             Handler handler = getHandler();
             if (handler != null) {
-                sendMessage(handler.obtainMessage(DO_SHUTDOWN_MESSAGE, send, 0, new SendOptions(notify, scheduleDate, scheduleRepeatPeriod, ttl, effectId, 0)), 0);
+                synchronized (this) {
+                    running = false;
+                    for (SurfaceTexture texture : cameraSurface) {
+                        if (texture != null) {
+                            texture.setOnFrameAvailableListener(null);
+                        }
+                    }
+
+                    handler.removeMessages(DO_RENDER_MESSAGE);
+                    pendingRenderMask.set(0);
+                    sendMessage(handler.obtainMessage(DO_SHUTDOWN_MESSAGE, send, 0, new SendOptions(notify, scheduleDate, scheduleRepeatPeriod, ttl, effectId, 0)), 0);
+                }
             }
         }
 
         public void requestRender(boolean updateTexImage1, boolean updateTexImage2) {
-            Handler handler = getHandler();
-            if (handler != null) {
-                sendMessage(handler.obtainMessage(DO_RENDER_MESSAGE, cameraId, (updateTexImage1 ? 1 : 0) + (updateTexImage2 ? 2 : 0)), 0);
-            }
-        }
-    }
-
-    private static final int MSG_START_RECORDING = 0;
-    private static final int MSG_STOP_RECORDING = 1;
-    private static final int MSG_VIDEOFRAME_AVAILABLE = 2;
-    private static final int MSG_AUDIOFRAME_AVAILABLE = 3;
-    private static final int MSG_PAUSE_RECORDING = 4;
-    private static final int MSG_RESUME_RECORDING = 5;
-
-    private static class EncoderHandler extends Handler {
-        private WeakReference<VideoRecorder> mWeakEncoder;
-
-        public EncoderHandler(VideoRecorder encoder) {
-            mWeakEncoder = new WeakReference<>(encoder);
-        }
-
-        @Override
-        public void handleMessage(Message inputMessage) {
-            int what = inputMessage.what;
-            Object obj = inputMessage.obj;
-
-            VideoRecorder encoder = mWeakEncoder.get();
-            if (encoder == null) {
+            int bits = (updateTexImage1 ? 1 : 0) | (updateTexImage2 ? 2 : 0);
+            if (bits == 0) {
                 return;
             }
-
-            switch (what) {
-                case MSG_START_RECORDING: {
-                    try {
-                        if (BuildVars.LOGS_ENABLED) {
-                            FileLog.e("InstantCamera start encoder");
-                        }
-                        encoder.prepareEncoder(inputMessage.arg1 == 1);
-                    } catch (Exception e) {
-                        FileLog.e(e);
-                        encoder.handleStopRecording(0, null);
-                        Looper.myLooper().quit();
+            Handler handler = getHandler();
+            if (handler != null) {
+                synchronized (this) {
+                    if (!running) {
+                        return;
                     }
-                    break;
-                }
-                case MSG_STOP_RECORDING: {
-                    if (BuildVars.LOGS_ENABLED) {
-                        FileLog.e("InstantCamera stop encoder");
+                    int prev;
+                    do {
+                        prev = pendingRenderMask.get();
+                    } while (!pendingRenderMask.compareAndSet(prev, prev | bits));
+                    if (prev == 0) {
+                        sendMessage(handler.obtainMessage(DO_RENDER_MESSAGE, cameraId, 0), 0);
                     }
-                    encoder.handleStopRecording(inputMessage.arg1, (SendOptions) inputMessage.obj);
-                    break;
-                }
-                case MSG_PAUSE_RECORDING: {
-                    if (BuildVars.LOGS_ENABLED) {
-                        FileLog.e("InstantCamera pause encoder");
-                    }
-                    encoder.handlePauseRecording();
-                    break;
-                }
-                case MSG_RESUME_RECORDING: {
-                    if (BuildVars.LOGS_ENABLED) {
-                        FileLog.e("InstantCamera resume encoder");
-                    }
-                    encoder.handleResumeRecording();
-                    break;
-                }
-                case MSG_VIDEOFRAME_AVAILABLE: {
-                    long timestamp = (((long) inputMessage.arg1) << 32) | (((long) inputMessage.arg2) & 0xffffffffL);
-                    Integer cameraId = (Integer) inputMessage.obj;
-                    encoder.handleVideoFrameAvailable(timestamp, cameraId);
-                    break;
-                }
-                case MSG_AUDIOFRAME_AVAILABLE: {
-                    encoder.handleAudioFrameAvailable((AudioBufferInfo) inputMessage.obj);
-                    break;
                 }
             }
-        }
-
-        public void exit() {
-            Looper.myLooper().quit();
         }
     }
 
@@ -2174,606 +2544,334 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         }
     }
 
-    private class VideoRecorder implements Runnable {
+    public static final int ENCODER_SEND_CANCEL = 0;
+    public static final int ENCODER_SEND_SEND = 1;
+    public static final int ENCODER_SEND_PLAYER = 2;
 
-        private static final String VIDEO_MIME_TYPE = "video/avc";
-        private static final String AUDIO_MIME_TYPE = "audio/mp4a-latm";
-        private static final int FRAME_RATE = 30;
-        private static final int IFRAME_INTERVAL = 1;
+    private int encoderSend;
+    private SendOptions encoderSendOptions;
+    private boolean encoderFinishRequested;
+    private boolean sentMedia;
+    private boolean videoConvertFirstWrite;
+    // the file the current encoder writes to; unlike cameraFile it is not nulled by cancel()
+    private File encoderFile;
 
-        private File videoFile;
-        private File fileToWrite;
-        private boolean writingToDifferentFile;
-        private int videoWidth;
-        private int videoHeight;
-        private int videoBitrate;
-        private boolean videoConvertFirstWrite = true;
-        private boolean blendEnabled;
+    private final ArrayList<Bitmap> keyframeThumbs = new ArrayList<>();
+    private DispatchQueue generateKeyframeThumbsQueue;
 
-        private Surface surface;
-        private android.opengl.EGLDisplay eglDisplay = EGL14.EGL_NO_DISPLAY;
-        private android.opengl.EGLContext eglContext = EGL14.EGL_NO_CONTEXT;
-        private android.opengl.EGLContext sharedEglContext;
-        private android.opengl.EGLConfig eglConfig;
-        private android.opengl.EGLSurface eglSurface = EGL14.EGL_NO_SURFACE;
-
-        private MediaCodec videoEncoder;
-        private MediaCodec audioEncoder;
-
-        private int prependHeaderSize;
-        private boolean firstEncode;
-
-        private MediaCodec.BufferInfo videoBufferInfo;
-        private MediaCodec.BufferInfo audioBufferInfo;
-        private MP4Builder mediaMuxer;
-        private ArrayList<AudioBufferInfo> buffersToWrite = new ArrayList<>();
-        private int videoTrackIndex = -5;
-        private int audioTrackIndex = -5;
-
-        private long lastCommitedFrameTime;
-        private long audioStartTime = -1;
-        private boolean firstVideoFrameSincePause;
-
-        private long currentTimestamp = 0;
-        private long lastTimestamp = -1;
-
-        private volatile EncoderHandler handler;
-
-        private final Object sync = new Object();
-        public volatile boolean ready;
-        private volatile boolean running;
-        private volatile int sendWhenDone;
-        private volatile SendOptions sendWhenDoneOptions;
-        private long skippedTime;
-        private boolean skippedFirst;
-
-        private long desyncTime;
-        private long videoFirst = -1;
-        private long videoLast;
-        private long videoLastDt;
-        private long videoDiff;
-        private long prevVideoLast = -1;
-        private long audioFirst = -1;
-        private long audioLast = -1;
-        private long audioLastDt = 0;
-        private long prevAudioLast = -1;
-        private long audioDiff;
-        private boolean audioStopedByTime;
-
-        private int drawProgram;
-        private int vertexMatrixHandle;
-        private int textureMatrixHandle;
-        private int positionHandle;
-        private int textureHandle;
-        private int resolutionHandle;
-        private int previewSizeHandle;
-        private int texelSizeHandle;
-        private int alphaHandle;
-        private int zeroTimeStamps;
-        private Integer lastCameraId = 0;
-        private InstantCameraVideoEncoderOverlayHelper overlayHelper;
-
-        private AudioRecord audioRecorder;
-
-        private ArrayBlockingQueue<AudioBufferInfo> buffers = new ArrayBlockingQueue<>(10);
-        private ArrayList<Bitmap> keyframeThumbs = new ArrayList<>();
-        private DispatchQueue generateKeyframeThumbsQueue;
-        private int frameCount;
-
-        DispatchQueue fileWriteQueue;
-
-        private volatile boolean pauseRecorder;
-        private Runnable recorderRunnable = new Runnable() {
-
-            @RequiresApi(api = Build.VERSION_CODES.N)
-            @Override
-            public void run() {
-                long audioPresentationTimeUs = -1;
-                int readResult;
-                boolean done = false;
-                AudioTimestamp audioTimestamp = new AudioTimestamp();
-                boolean shouldUseTimestamp = true;
-
-                while (!done) {
-                    if ((!running || pauseRecorder) && audioRecorder.getRecordingState() != AudioRecord.RECORDSTATE_STOPPED) {
-                        try {
-                            audioRecorder.stop();
-                        } catch (Exception e) {
-                            done = true;
-                        }
-                        if (sendWhenDone == 0) {
-                            break;
-                        }
-                    }
-                    AudioBufferInfo buffer;
-                    if (buffers.isEmpty()) {
-                        try {
-                            buffer = new AudioBufferInfo();
-                        } catch (OutOfMemoryError error) {
-                            System.gc();
-                            buffer = new AudioBufferInfo();
-                        }
-                    } else {
-                        buffer = buffers.poll();
-                    }
-                    buffer.lastWroteBuffer = 0;
-                    buffer.results = AudioBufferInfo.MAX_SAMPLES;
-                    for (int a = 0; a < AudioBufferInfo.MAX_SAMPLES; a++) {
-                        if (audioPresentationTimeUs == -1 && !shouldUseTimestamp) {
-                            audioPresentationTimeUs = System.nanoTime() / 1000;
-                        }
-
-                        ByteBuffer byteBuffer = buffer.buffer[a];
-                        byteBuffer.rewind();
-                        readResult = audioRecorder.read(byteBuffer, 2048);
-                        if (readResult > 0 && a % 2 == 0) {
-                            byteBuffer.limit(readResult);
-                            double s = 0;
-                            for (int i = 0; i < readResult / 2; i++) {
-                                short p = byteBuffer.getShort();
-                                s += p * p;
-                            }
-                            double amplitude = Math.sqrt(s / readResult / 2);
-                            AndroidUtilities.runOnUIThread(() -> NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.recordProgressChanged, recordingGuid, amplitude));
-                            byteBuffer.position(0);
-                        }
-                        if (readResult <= 0) {
-                            buffer.results = a;
-                            if (!running) {
-                                buffer.last = true;
-                            }
-                            break;
-                        }
-                        long timestamp;
-                        if (shouldUseTimestamp) {
-                            try {
-                                audioRecorder.getTimestamp(audioTimestamp, AudioTimestamp.TIMEBASE_MONOTONIC);
-                                timestamp = audioTimestamp.nanoTime / 1000;
-                            } catch (Exception e) {
-                                FileLog.e(e);
-                                shouldUseTimestamp = false;
-                                timestamp = audioPresentationTimeUs = System.nanoTime() / 1000;
-                            }
-                        } else {
-                            timestamp = audioPresentationTimeUs;
-                        }
-                        buffer.offset[a] = timestamp;
-
-                        buffer.read[a] = readResult;
-                        int bufferDurationUs = 1000000 * readResult / audioSampleRate / 2;
-                        if (!shouldUseTimestamp) {
-                            audioPresentationTimeUs += bufferDurationUs;
-                        }
-                    }
-                    if (buffer.results >= 0 || buffer.last) {
-                        if (!running && buffer.results < AudioBufferInfo.MAX_SAMPLES) {
-                            done = true;
-                        }
-                        handler.sendMessage(handler.obtainMessage(MSG_AUDIOFRAME_AVAILABLE, buffer));
-                    } else {
-                        if (!running) {
-                            done = true;
-                        } else {
-                            try {
-                                buffers.put(buffer);
-                            } catch (Exception ignore) {
-
-                            }
-                        }
-                    }
-                }
-                try {
-                    audioRecorder.release();
-                } catch (Exception e) {
-                    FileLog.e(e);
-                }
-                if (!pauseRecorder) {
-                    handler.sendMessage(handler.obtainMessage(MSG_STOP_RECORDING, sendWhenDone, 0, sendWhenDoneOptions));
-                }
+    private final RoundVideoEncoder.Callback encoderCallback = new RoundVideoEncoder.Callback() {
+        @Override
+        public void onRecordingStarted(boolean fromPause) {
+            if (cancelled) {
+                return;
             }
-        };
-
-        private boolean started;
-
-        public void startRecording(File outputFile, android.opengl.EGLContext sharedContext) {
-            if (started && (handler != null && handler.getLooper() != null && handler.getLooper().getThread() != null && handler.getLooper().getThread().isAlive())) {
-                sharedEglContext = sharedContext;
-                handler.sendMessage(handler.obtainMessage(MSG_START_RECORDING, 1, 0));
-            }
-
-            started = true;
-            int resolution = MessagesController.getInstance(currentAccount).roundVideoSize;
-            int bitrate = MessagesController.getInstance(currentAccount).roundVideoBitrate * 1024;
-            AndroidUtilities.runOnUIThread(() -> {
-                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.stopAllHeavyOperations, 512);
-            });
-
-            videoFile = outputFile;
-            videoWidth = resolution;
-            videoHeight = resolution;
-            videoBitrate = bitrate;
-            sharedEglContext = sharedContext;
-
-            synchronized (sync) {
-                if (running) {
-                    return;
-                }
-                running = true;
-                Thread thread = new Thread(this, "TextureMovieEncoder");
-                thread.setPriority(Thread.MAX_PRIORITY);
-                thread.start();
-                while (!ready) {
-                    try {
-                        sync.wait();
-                    } catch (InterruptedException ie) {
-                        // ignore
-                    }
-                }
-            }
-
-            if (WRITE_TO_FILE_IN_BACKGROUND) {
-                fileWriteQueue = new DispatchQueue("IVR_FileWriteQueue");
-                fileWriteQueue.setPriority(Thread.MAX_PRIORITY);
-            }
-
-            keyframeThumbs.clear();
-            frameCount = 0;
-            if (generateKeyframeThumbsQueue != null) {
-                generateKeyframeThumbsQueue.cleanupQueue();
-                generateKeyframeThumbsQueue.recycle();
-            }
-            generateKeyframeThumbsQueue = new DispatchQueue("keyframes_thumb_queue");
-            handler.sendMessage(handler.obtainMessage(MSG_START_RECORDING));
+            try {
+                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+            } catch (Exception ignore) {}
+            AndroidUtilities.lockOrientation(delegate.getParentActivity());
+            recordPlusTime = fromPause ? recordedTime : 0;
+            recordStartTime = System.currentTimeMillis();
+            recording = true;
+            updateFlash();
+            invalidate();
+            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.recordStarted, recordingGuid, false);
         }
 
-        public void stopRecording(int send, SendOptions options) {
-            handler.sendMessage(handler.obtainMessage(MSG_STOP_RECORDING, send, 0, options));
-            AndroidUtilities.runOnUIThread(() -> {
-                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.startAllHeavyOperations, 512);
-            });
+        @Override
+        public void onAudioAmplitude(double amplitude) {
+            AndroidUtilities.runOnUIThread(() -> NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.recordProgressChanged, recordingGuid, amplitude));
         }
 
-        public void pause() {
-            handler.sendMessage(handler.obtainMessage(MSG_PAUSE_RECORDING));
-        }
-
-        public void resume() {
-            handler.sendMessage(handler.obtainMessage(MSG_RESUME_RECORDING));
-        }
-
-        long prevTimestamp;
-        public void frameAvailable(SurfaceTexture st, Integer cameraId, long timestampInternal) {
-            synchronized (sync) {
-                if (!ready) {
-                    return;
-                }
+        @Override
+        public void onWriteData(long availableSize) {
+            File file = encoderFile;
+            if (file != null) {
+                didWriteData(file, availableSize, false);
             }
+        }
 
-            long timestamp = st.getTimestamp();
-            if (timestamp == 0) {
-                zeroTimeStamps++;
-                if (zeroTimeStamps > 1) {
-                    if (BuildVars.LOGS_ENABLED) {
-                        FileLog.d("InstantCamera fix timestamp enabled");
-                    }
-                    timestamp = timestampInternal;
-                } else {
-                    return;
+        @Override
+        public void onPaused(File pausePreviewFile) {
+            handleEncoderPaused(pausePreviewFile);
+        }
+
+        @Override
+        public void onFinished(RoundVideoEncoder.FinishReason reason) {
+            handleEncoderFinished(reason);
+        }
+    };
+
+    private void requestStopRecording(int send, SendOptions sendOptions) {
+        RoundVideoEncoder encoder = videoEncoder;
+        if (encoder == null) {
+            return;
+        }
+        if (!encoderFinishRequested) {
+            encoderFinishRequested = true;
+            encoderSend = send;
+            encoderSendOptions = sendOptions;
+            if (send == ENCODER_SEND_SEND) {
+                AndroidUtilities.runOnUIThread(() -> sendMediaBeforeDone(sendOptions));
+            }
+        }
+        if (send == ENCODER_SEND_CANCEL) {
+            encoder.cancel();
+        } else {
+            encoder.stop();
+        }
+        AndroidUtilities.runOnUIThread(() -> {
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.startAllHeavyOperations, 512);
+        });
+    }
+
+    private void sendMediaBeforeDone(SendOptions sendOptions) {
+        final File videoFile = encoderFile;
+        if (sentMedia || videoFile == null || videoEditedInfo != null && videoEditedInfo.needConvert() || delegate.isInScheduleMode()) {
+            return;
+        }
+        sentMedia = true;
+        videoEditedInfo = new VideoEditedInfo();
+        videoEditedInfo.startTime = -1;
+        videoEditedInfo.endTime = -1;
+        videoEditedInfo.estimatedSize = Math.max(1, size);
+        videoEditedInfo.roundVideo = true;
+        videoEditedInfo.file = file;
+        videoEditedInfo.encryptedFile = encryptedFile;
+        videoEditedInfo.key = key;
+        videoEditedInfo.iv = iv;
+        videoEditedInfo.framerate = encoderFrameRate;
+        videoEditedInfo.resultWidth = videoEditedInfo.originalWidth = SystemUtils.getRoundVideoResolution();
+        videoEditedInfo.resultHeight = videoEditedInfo.originalHeight = SystemUtils.getRoundVideoResolution();
+        videoEditedInfo.originalPath = videoFile.getAbsolutePath();
+        videoEditedInfo.notReadyYet = true;
+        videoEditedInfo.thumb = firstFrameThumb;
+        videoEditedInfo.estimatedDuration = recordedTime;
+        firstFrameThumb = null;
+        MediaController.PhotoEntry entry = new MediaController.PhotoEntry(0, 0, 0, videoFile.getAbsolutePath(), 0, true, 0, 0, 0);
+        if (sendOptions != null) {
+            entry.ttl = sendOptions.ttl;
+            entry.effectId = sendOptions.effectId;
+        }
+        delegate.sendMedia(entry, videoEditedInfo, sendOptions == null || sendOptions.notify, sendOptions != null ? sendOptions.scheduleDate : 0, sendOptions != null ? sendOptions.scheduleRepeatPeriod : 0, false, sendOptions != null ? sendOptions.stars : 0);
+    }
+
+    private void handleEncoderPaused(File pausePreviewFile) {
+        if (pausePreviewFile == null || cancelled) {
+            return;
+        }
+        videoEditedInfo = new VideoEditedInfo();
+        videoEditedInfo.roundVideo = true;
+        videoEditedInfo.startTime = -1;
+        videoEditedInfo.endTime = -1;
+        videoEditedInfo.file = file;
+        videoEditedInfo.encryptedFile = encryptedFile;
+        videoEditedInfo.key = key;
+        videoEditedInfo.iv = iv;
+        videoEditedInfo.estimatedSize = Math.max(1, size);
+        videoEditedInfo.framerate = encoderFrameRate;
+        videoEditedInfo.resultWidth = videoEditedInfo.originalWidth = SystemUtils.getRoundVideoResolution();
+        videoEditedInfo.resultHeight = videoEditedInfo.originalHeight = SystemUtils.getRoundVideoResolution();
+        videoEditedInfo.originalPath = pausePreviewFile.getAbsolutePath();
+        setupVideoPlayer(pausePreviewFile);
+        videoEditedInfo.estimatedDuration = recordedTime;
+        NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.audioDidSent, recordingGuid, videoEditedInfo, pausePreviewFile.getAbsolutePath(), keyframeThumbs);
+    }
+
+    private void handleEncoderFinished(RoundVideoEncoder.FinishReason reason) {
+        videoEncoder = null;
+        final int send = reason == RoundVideoEncoder.FinishReason.COMPLETED ? encoderSend : ENCODER_SEND_CANCEL;
+        final SendOptions sendOptions = encoderSendOptions;
+        encoderSendOptions = null;
+        if (previewFile != null) {
+            previewFile.delete();
+            previewFile = null;
+        }
+        if (send != ENCODER_SEND_PLAYER && generateKeyframeThumbsQueue != null) {
+            generateKeyframeThumbsQueue.cleanupQueue();
+            generateKeyframeThumbsQueue.recycle();
+            generateKeyframeThumbsQueue = null;
+        }
+        FileLog.d("InstantCamera encoder finished send " + send);
+        final File videoFile = encoderFile;
+        if (send == ENCODER_SEND_CANCEL || videoFile == null) {
+            if (videoFile != null) {
+                FileLoader.getInstance(currentAccount).cancelFileUpload(videoFile.getAbsolutePath(), false);
+            }
+            MediaController.getInstance().requestRecordAudioFocus(false);
+            if (reason == RoundVideoEncoder.FinishReason.FAILED && !cancelled) {
+                handleEncoderFailure();
+            }
+            return;
+        }
+        if (!sentMedia) {
+            sentMedia = true;
+            if (videoEditedInfo == null) {
+                videoEditedInfo = new VideoEditedInfo();
+                videoEditedInfo.startTime = -1;
+                videoEditedInfo.endTime = -1;
+            }
+            if (videoEditedInfo.needConvert()) {
+                file = null;
+                encryptedFile = null;
+                key = null;
+                iv = null;
+                double totalDuration = videoEditedInfo.estimatedDuration;
+                long startTime = videoEditedInfo.startTime >= 0 ? videoEditedInfo.startTime : 0;
+                long endTime = videoEditedInfo.endTime >= 0 ? videoEditedInfo.endTime : videoEditedInfo.estimatedDuration;
+                videoEditedInfo.estimatedDuration = endTime - startTime;
+                videoEditedInfo.estimatedSize = Math.max(1, (long) (size * (videoEditedInfo.estimatedDuration / totalDuration)));
+                videoEditedInfo.bitrate = SystemUtils.getRoundVideoBitrate() * 1024;
+                if (videoEditedInfo.startTime > 0) {
+                    videoEditedInfo.startTime *= 1000;
                 }
+                if (videoEditedInfo.endTime > 0) {
+                    videoEditedInfo.endTime *= 1000;
+                }
+                FileLoader.getInstance(currentAccount).cancelFileUpload(videoFile.getAbsolutePath(), false);
             } else {
-                zeroTimeStamps = 0;
+                videoEditedInfo.estimatedSize = Math.max(1, size);
             }
-            prevTimestamp = timestamp;
-            handler.sendMessage(handler.obtainMessage(MSG_VIDEOFRAME_AVAILABLE, (int) (timestamp >> 32), (int) timestamp, cameraId));
+            videoEditedInfo.roundVideo = true;
+            videoEditedInfo.file = file;
+            videoEditedInfo.encryptedFile = encryptedFile;
+            videoEditedInfo.key = key;
+            videoEditedInfo.iv = iv;
+            videoEditedInfo.framerate = encoderFrameRate;
+            videoEditedInfo.resultWidth = videoEditedInfo.originalWidth = SystemUtils.getRoundVideoResolution();
+            videoEditedInfo.resultHeight = videoEditedInfo.originalHeight = SystemUtils.getRoundVideoResolution();
+            videoEditedInfo.originalPath = videoFile.getAbsolutePath();
+            final VideoEditedInfo info = videoEditedInfo;
+            if (send == ENCODER_SEND_SEND) {
+                if (delegate.isInScheduleMode()) {
+                    AlertsCreator.createScheduleDatePickerDialog(delegate.getParentActivity(), delegate.getDialogId(), (notify, scheduleDate, scheduleRepeatPeriod) -> {
+                        MediaController.PhotoEntry entry = new MediaController.PhotoEntry(0, 0, 0, videoFile.getAbsolutePath(), 0, true, 0, 0, 0);
+                        if (sendOptions != null) {
+                            entry.ttl = sendOptions.ttl;
+                            entry.effectId = sendOptions.effectId;
+                        }
+                        delegate.sendMedia(entry, info, notify || sendOptions == null || sendOptions.notify, scheduleDate != 0 ? scheduleDate : sendOptions != null ? sendOptions.scheduleDate : 0, scheduleRepeatPeriod != 0 ? scheduleRepeatPeriod : sendOptions != null ? sendOptions.scheduleRepeatPeriod : 0, false, sendOptions != null ? sendOptions.stars : 0);
+                        startAnimation(false, false);
+                    }, () -> {
+                        startAnimation(false, false);
+                    }, resourcesProvider);
+                } else {
+                    MediaController.PhotoEntry entry = new MediaController.PhotoEntry(0, 0, 0, videoFile.getAbsolutePath(), 0, true, 0, 0, 0);
+                    if (sendOptions != null) {
+                        entry.ttl = sendOptions.ttl;
+                        entry.effectId = sendOptions.effectId;
+                    }
+                    delegate.sendMedia(entry, info, sendOptions == null || sendOptions.notify, sendOptions != null ? sendOptions.scheduleDate : 0, sendOptions != null ? sendOptions.scheduleRepeatPeriod : 0, false, sendOptions != null ? sendOptions.stars : 0);
+                }
+                videoEditedInfo = null;
+            } else {
+                setupVideoPlayer(videoFile);
+                info.estimatedDuration = recordedTime;
+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.audioDidSent, recordingGuid, info, videoFile.getAbsolutePath(), keyframeThumbs);
+            }
+        } else if (videoEditedInfo != null) {
+            videoEditedInfo.notReadyYet = false;
+        }
+        didWriteData(videoFile, 0, true);
+        MediaController.getInstance().requestRecordAudioFocus(false);
+    }
+
+    private void handleEncoderFailure() {
+        boolean notifyStopped = recording || cameraThread != null;
+        cancelled = true;
+        recording = false;
+        flashing = false;
+        updateFlash();
+        stopProgressTimer();
+        if (videoPlayer != null) {
+            videoPlayer.releasePlayer(true);
+            videoPlayer = null;
+        }
+        if (notifyStopped) {
+            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.recordStopped, recordingGuid, 6);
+        }
+        if (cameraThread != null) {
+            cameraThread.shutdown(0, true, 0, 0, 0, 0);
+            cameraThread = null;
+        }
+        if (cameraFile != null) {
+            cameraFile.delete();
+            AutoDeleteMediaTask.unlockFile(cameraFile);
+            cameraFile = null;
+        }
+        encoderFile = null;
+        startAnimation(false, false);
+        invalidate();
+    }
+
+    private void didWriteData(File file, long availableSize, boolean last) {
+        if (videoConvertFirstWrite) {
+            FileLoader.getInstance(currentAccount).uploadFile(file.toString(), isSecretChat, false, 1, ConnectionsManager.FileTypeVideo, false);
+            videoConvertFirstWrite = false;
+            if (last) {
+                FileLoader.getInstance(currentAccount).checkUploadNewDataAvailable(file.toString(), isSecretChat, availableSize, last ? file.length() : 0);
+            }
+        } else {
+            FileLoader.getInstance(currentAccount).checkUploadNewDataAvailable(file.toString(), isSecretChat, availableSize, last ? file.length() : 0);
+        }
+    }
+
+    private void setupVideoPlayer(File videoFile) {
+        videoPlayer = new VideoPlayer();
+        videoPlayer.setDelegate(new VideoPlayer.VideoPlayerDelegate() {
+            @Override
+            public void onStateChanged(boolean playWhenReady, int playbackState) {
+                if (videoPlayer == null) {
+                    return;
+                }
+                if (videoPlayer.isPlaying() && playbackState == ExoPlayer.STATE_ENDED && videoEditedInfo != null) {
+                    videoPlayer.seekTo(videoEditedInfo.startTime > 0 ? videoEditedInfo.startTime : 0);
+                }
+            }
+
+            @Override
+            public void onError(VideoPlayer player, Exception e) {
+                FileLog.e(e);
+            }
+
+            @Override
+            public void onVideoSizeChanged(int width, int height, int unappliedRotationDegrees, float pixelWidthHeightRatio) {
+
+            }
+
+            @Override
+            public void onRenderedFirstFrame() {
+
+            }
+        });
+        releaseCameraXSession();
+        videoPlayer.setTextureView(textureView);
+        videoPlayer.preparePlayer(Uri.fromFile(videoFile), "other");
+        videoPlayer.play();
+        videoPlayer.setMute(true);
+        startProgressTimer();
+
+        AnimatorSet animatorSet = new AnimatorSet();
+        animatorSet.playTogether(
+                ObjectAnimator.ofFloat(buttonsLayout, View.ALPHA, 0.0f),
+                ObjectAnimator.ofFloat(zoomSlider, InstantCameraZoomSlider.OPEN_ALPHA, 0.0f),
+                ObjectAnimator.ofInt(paint, AnimationProperties.PAINT_ALPHA, 0),
+                ObjectAnimator.ofFloat(muteImageView, View.ALPHA, 1.0f));
+        animatorSet.setDuration(180);
+        animatorSet.setInterpolator(new DecelerateInterpolator());
+        animatorSet.start();
+    }
+
+    private class GenerateKeyframeThumbTask implements Runnable {
+
+        private final AtomicBoolean inFlight;
+
+        GenerateKeyframeThumbTask(AtomicBoolean inFlight) {
+            this.inFlight = inFlight;
         }
 
         @Override
         public void run() {
-            Looper.prepare();
-            synchronized (sync) {
-                handler = new EncoderHandler(this);
-                ready = true;
-                sync.notify();
-            }
-            Looper.loop();
-
-            synchronized (sync) {
-                ready = false;
-            }
-        }
-
-        private void handleAudioFrameAvailable(AudioBufferInfo input) {
-            if (pauseRecorder) {
-                return;
-            }
-            if (audioStopedByTime) {
-                return;
-            }
-            buffersToWrite.add(input);
-            if (audioFirst == -1) {
-                if (videoFirst == -1) {
-                    if (BuildVars.LOGS_ENABLED) {
-                        FileLog.d("InstantCamera video record not yet started");
-                    }
-                    return;
-                }
-                while (true) {
-                    boolean ok = false;
-                    for (int a = 0; a < input.results; a++) {
-                        if (a == 0 && Math.abs(videoFirst - input.offset[a]) > 10_000_000L) {
-                            desyncTime = videoFirst - input.offset[a];
-                            audioFirst = input.offset[a];
-                            ok = true;
-                            if (BuildVars.LOGS_ENABLED) {
-                                FileLog.d("InstantCamera detected desync between audio and video " + desyncTime);
-                            }
-                            break;
-                        }
-                        if (input.offset[a] >= videoFirst) {
-                            input.lastWroteBuffer = a;
-                            audioFirst = input.offset[a];
-                            ok = true;
-                            if (BuildVars.LOGS_ENABLED) {
-                                FileLog.d("InstantCamera found first audio frame at " + a + " timestamp = " + input.offset[a]);
-                            }
-                            break;
-                        } else {
-                            if (BuildVars.LOGS_ENABLED) {
-                                FileLog.d("InstantCamera ignore first audio frame at " + a + " timestamp = " + input.offset[a]);
-                            }
-                        }
-                    }
-                    if (!ok) {
-                        if (BuildVars.LOGS_ENABLED) {
-                            FileLog.d("InstantCamera first audio frame not found, removing buffers " + input.results);
-                        }
-                        buffersToWrite.remove(input);
-                    } else {
-                        break;
-                    }
-                    if (!buffersToWrite.isEmpty()) {
-                        input = buffersToWrite.get(0);
-                    } else {
-                        return;
-                    }
-                }
-            }
-
-            if (audioStartTime == -1) {
-                audioStartTime = input.offset[input.lastWroteBuffer];
-            }
-            if (buffersToWrite.size() > 1) {
-                input = buffersToWrite.get(0);
-            }
             try {
-                drainEncoder(false);
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
-            try {
-                boolean isLast = false;
-                while (input != null) {
-                    int inputBufferIndex = audioEncoder.dequeueInputBuffer(0);
-                    if (inputBufferIndex >= 0) {
-                        ByteBuffer inputBuffer;
-                        inputBuffer = audioEncoder.getInputBuffer(inputBufferIndex);
-                        long startWriteTime = input.offset[input.lastWroteBuffer];
-                        for (int a = input.lastWroteBuffer; a <= input.results; a++) {
-                            if (a < input.results) {
-                                long totalTime = input.offset[a] - audioStartTime;
-                                if (!running && (input.offset[a] >= videoLast - desyncTime || totalTime >= 60_000000)) {
-                                    if (BuildVars.LOGS_ENABLED) {
-                                        if (totalTime >= 60_000000) {
-                                            FileLog.d("InstantCamera stop audio encoding because recorded time more than 60s");
-                                        } else {
-                                            FileLog.d("InstantCamera stop audio encoding because of stoped video recording at " + input.offset[a] + " last video " + videoLast);
-                                        }
-
-                                    }
-                                    audioStopedByTime = true;
-                                    isLast = true;
-                                    input = null;
-                                    buffersToWrite.clear();
-                                    break;
-                                }
-                                if (inputBuffer.remaining() < input.read[a]) {
-                                    input.lastWroteBuffer = a;
-                                    input = null;
-                                    break;
-                                }
-                                inputBuffer.put(input.buffer[a]);
-                            }
-                            if (a >= input.results - 1) {
-                                buffersToWrite.remove(input);
-                                if (running) {
-                                    buffers.put(input);
-                                }
-                                if (!buffersToWrite.isEmpty()) {
-                                    input = buffersToWrite.get(0);
-                                } else {
-                                    isLast = input.last;
-                                    input = null;
-                                    break;
-                                }
-                            }
-                        }
-                        long time = startWriteTime == 0 ? 0 : startWriteTime - audioStartTime;
-                        long realtime = time;
-                        if (prevAudioLast >= 0) {
-                            time += prevAudioLast;
-                        }
-                        audioLastDt = time - audioLast;
-                        audioLast = time;
-                        audioEncoder.queueInputBuffer(inputBufferIndex, 0, inputBuffer.position(), time, isLast ? MediaCodec.BUFFER_FLAG_END_OF_STREAM : 0);
-                    }
-                }
-            } catch (Throwable e) {
-                FileLog.e(e);
-            }
-        }
-
-        private void handleVideoFrameAvailable(long timestampNanos, Integer cameraId) {
-            if (pauseRecorder || !cameraTextureAvailable) {
-                return;
-            }
-            try {
-                drainEncoder(false);
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
-            long dt, alphaDt;
-            boolean cameraChanged = false;
-            if (!lastCameraId.equals(cameraId)) {
-                cameraChanged = true;
-                lastCameraId = cameraId;
-            }
-            if (prevVideoLast >= 0) {
-                if (videoDiff == -1) {
-                    videoDiff = timestampNanos - prevVideoLast;
-                }
-                timestampNanos -= videoDiff;
-            }
-            if (cameraChanged || lastTimestamp == -1) {
-                if (currentTimestamp != 0 && !firstVideoFrameSincePause) {
-                    //real dt lead to asynchron aduio and video
-                    //surface may return wrong measured timestamp so big or negative
-                    // `\_(._.)_/`
-                    long dtTimestamps = (timestampNanos - lastTimestamp);
-                    long dtReal = (System.currentTimeMillis() - lastCommitedFrameTime) * 1000000;
-                    if (dtTimestamps < 0 || Math.abs(dtReal - dtTimestamps) > 100_000_000) {
-                        dt = dtReal;
-                    } else {
-                        dt = dtTimestamps;
-                    }
-                    if (dt < 0) {
-                        dt = 0;
-                    }
-                    alphaDt = 0;
-                } else {
-                    alphaDt = dt = 0;
-                }
-                lastTimestamp = timestampNanos;
-            } else {
-                alphaDt = dt = (timestampNanos - lastTimestamp);
-                lastTimestamp = timestampNanos;
-            }
-            firstVideoFrameSincePause = false;
-            lastCommitedFrameTime = System.currentTimeMillis();
-            if (!skippedFirst) {
-                skippedTime += dt;
-                if (skippedTime < 200000000) {
-                    return;
-                }
-                skippedFirst = true;
-            }
-            currentTimestamp += dt;
-            if (videoFirst == -1) {
-                videoFirst = timestampNanos / 1000;
-                if (BuildVars.LOGS_ENABLED) {
-                    FileLog.d("InstantCamera first video frame was at " + videoFirst);
-                }
-            }
-            videoLastDt = timestampNanos - videoLast;
-            videoLast = timestampNanos;
-
-            FloatBuffer textureBuffer = InstantCameraView.this.textureBuffer;
-            FloatBuffer vertexBuffer = InstantCameraView.this.vertexBuffer;
-            FloatBuffer oldTextureBuffer = oldTextureTextureBuffer;
-            if (textureBuffer == null || vertexBuffer == null) {
-                FileLog.d("InstantCamera handleVideoFrameAvailable skip frame " + textureBuffer + " " + vertexBuffer);
-                return;
-            }
-
-            if (overlayHelper != null) {
-                overlayHelper.bind();
-            }
-
-            GLES20.glUseProgram(drawProgram);
-            GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-            GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 12, vertexBuffer);
-            GLES20.glEnableVertexAttribArray(positionHandle);
-            GLES20.glVertexAttribPointer(textureHandle, 2, GLES20.GL_FLOAT, false, 8, textureBuffer);
-            GLES20.glEnableVertexAttribArray(textureHandle);
-            GLES20.glUniformMatrix4fv(vertexMatrixHandle, 1, false, mMVPMatrix, 0);
-
-            GLES20.glUniform2f(resolutionHandle, videoWidth, videoHeight);
-
-            if (oldCameraTexture[0] != 0 && oldTextureBuffer != null && !bothCameras) {
-                if (!blendEnabled) {
-                    GLES20.glEnable(GLES20.GL_BLEND);
-                    blendEnabled = true;
-                }
-                if (oldTexturePreviewSize != null) {
-                    GLES20.glUniform2f(previewSizeHandle, oldTexturePreviewSize.getWidth(), oldTexturePreviewSize.getHeight());
-                }
-                GLES20.glVertexAttribPointer(textureHandle, 2, GLES20.GL_FLOAT, false, 8, oldTextureBuffer);
-
-                GLES20.glUniformMatrix4fv(textureMatrixHandle, 1, false, moldSTMatrix, 0);
-                GLES20.glUniform1f(alphaHandle, 1.0f);
-                GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oldCameraTexture[0]);
-                GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-            }
-
-            if (previewSize != null) {
-                GLES20.glUniform2f(previewSizeHandle, previewSize[surfaceIndex].getWidth(), previewSize[surfaceIndex].getHeight());
-                GLES20.glUniform2f(texelSizeHandle, (float) 1f / previewSize[surfaceIndex].getWidth() / 2f, (float) 1f / previewSize[surfaceIndex].getHeight() / 2f);
-            }
-
-            final int tex = cameraTexture[surfaceIndex];
-            if (tex != Integer.MIN_VALUE) {
-                GLES20.glUniformMatrix4fv(textureMatrixHandle, 1, false, mSTMatrix, 0);
-                GLES20.glUniform1f(alphaHandle, cameraTextureAlpha);
-                GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, tex);
-                GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-            }
-
-            GLES20.glDisableVertexAttribArray(positionHandle);
-            GLES20.glDisableVertexAttribArray(textureHandle);
-            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, 0);
-            GLES20.glUseProgram(0);
-
-            if (overlayHelper != null) {
-                overlayHelper.render();
-                if (blendEnabled) {
-                    GLES20.glEnable(GLES20.GL_BLEND);
-                }
-            }
-
-            EGLExt.eglPresentationTimeANDROID(eglDisplay, eglSurface, currentTimestamp);
-            EGL14.eglSwapBuffers(eglDisplay, eglSurface);
-
-            createKeyframeThumb();
-            frameCount++;
-
-            if (oldCameraTexture[0] != 0 && cameraTextureAlpha < 1.0f && !bothCameras) {
-                cameraTextureAlpha += alphaDt / 200000000.0f;
-                if (cameraTextureAlpha > 1) {
-                    GLES20.glDisable(GLES20.GL_BLEND);
-                    blendEnabled = false;
-                    cameraTextureAlpha = 1;
-                    GLES20.glDeleteTextures(1, oldCameraTexture, 0);
-                    oldCameraTexture[0] = 0;
-                    if (!cameraReady) {
-                        cameraReady = true;
-                        AndroidUtilities.runOnUIThread(() -> textureOverlayView.animate().setDuration(120).alpha(0.0f).setInterpolator(new DecelerateInterpolator()).start());
-                    }
-                }
-            } else if (!cameraReady) {
-                cameraReady = true;
-                AndroidUtilities.runOnUIThread(() -> textureOverlayView.animate().setDuration(120).alpha(0.0f).setInterpolator(new DecelerateInterpolator()).start());
-            }
-        }
-
-        private void createKeyframeThumb() {
-            if (generateKeyframeThumbsQueue != null && SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_HIGH && frameCount % 33 == 0) {
-                GenerateKeyframeThumbTask task = new GenerateKeyframeThumbTask();
-                generateKeyframeThumbsQueue.postRunnable(task);
-            }
-        }
-
-        private class GenerateKeyframeThumbTask implements Runnable {
-            @Override
-            public void run() {
                 final TextureView textureView = InstantCameraView.this.textureView;
                 if (textureView != null) {
                     try {
@@ -2788,625 +2886,50 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
                     } catch (Exception e) {
                         FileLog.e(e);
                     }
-
                 }
+            } finally {
+                inFlight.set(false);
             }
         }
+    }
 
-        private void handlePauseRecording() {
-            pauseRecorder = true;
-            if (previewFile != null) {
-                previewFile.delete();
-                previewFile = null;
-            }
-            previewFile = StoryEntry.makeCacheFile(currentAccount, true);
-            try {
-                FileLog.d("InstantCamera handlePauseRecording drain encoders");
-                drainEncoder(false);
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
-//            if (videoEncoder != null) {
-//                try {
-//                    videoEncoder.stop();
-//                    videoEncoder.release();
-//                    videoEncoder = null;
-//                } catch (Exception e) {
-//                    FileLog.e(e);
-//                }
-//            }
-//            if (audioEncoder != null) {
-//                try {
-//                    audioEncoder.stop();
-//                    audioEncoder.release();
-//                    audioEncoder = null;
-//
-//                    setBluetoothScoOn(false);
-//                } catch (Exception e) {
-//                    FileLog.e(e);
-//                }
-//            }
-            if (mediaMuxer != null) {
-                if (WRITE_TO_FILE_IN_BACKGROUND) {
-                    CountDownLatch countDownLatch = new CountDownLatch(1);
-                    fileWriteQueue.postRunnable(() -> {
-                        try {
-                            mediaMuxer.finishMovie(previewFile);
-                        } catch (Exception e) {
-                            e.printStackTrace();
-                        }
-                        countDownLatch.countDown();
-                    });
-                    try {
-                        countDownLatch.await();
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-                } else {
-                    try {
-                        mediaMuxer.finishMovie(previewFile);
-                    } catch (Exception e) {
-                        FileLog.e(e);
-                    }
-                }
-            }
-//            FileLoader.getInstance(currentAccount).cancelFileUpload(videoFile.getAbsolutePath(), false);
-            AndroidUtilities.runOnUIThread(() -> {
-                videoEditedInfo = new VideoEditedInfo();
-                videoEditedInfo.roundVideo = true;
-                videoEditedInfo.startTime = -1;
-                videoEditedInfo.endTime = -1;
-                videoEditedInfo.file = file;
-                videoEditedInfo.encryptedFile = encryptedFile;
-                videoEditedInfo.key = key;
-                videoEditedInfo.iv = iv;
-                videoEditedInfo.estimatedSize = Math.max(1, size);
-                videoEditedInfo.framerate = 25;
-                videoEditedInfo.resultWidth = videoEditedInfo.originalWidth = 360;
-                videoEditedInfo.resultHeight = videoEditedInfo.originalHeight = 360;
-                videoEditedInfo.originalPath = previewFile.getAbsolutePath();
-                setupVideoPlayer(previewFile);
-                videoEditedInfo.estimatedDuration = recordedTime;
-                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.audioDidSent, recordingGuid, videoEditedInfo, previewFile.getAbsolutePath(), keyframeThumbs);
-            });
-        }
+    private class EncoderRenderer implements RoundVideoEncoder.Renderer {
 
-        private void handleResumeRecording() {
-            pauseRecorder = false;
-        }
+        private int drawProgram;
+        private int vertexMatrixHandle;
+        private int textureMatrixHandle;
+        private int positionHandle;
+        private int textureHandle;
+        private int resolutionHandle;
+        private int previewSizeHandle;
+        private int texelSizeHandle;
+        private int alphaHandle;
+        private boolean blendEnabled;
+        private int videoWidth;
+        private int videoHeight;
+        private InstantCameraVideoEncoderOverlayHelper overlayHelper;
+        private final FloatBuffer frameTextureBuffer = ByteBuffer.allocateDirect(8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+        private boolean firstThumbPending = true;
+        private long thumbActiveTimeNs;
+        private long nextThumbActiveTimeNs;
+        private final AtomicBoolean thumbTaskInFlight = new AtomicBoolean();
 
-        private void setupVideoPlayer(File file) {
-            videoPlayer = new VideoPlayer();
-            videoPlayer.setDelegate(new VideoPlayer.VideoPlayerDelegate() {
-                @Override
-                public void onStateChanged(boolean playWhenReady, int playbackState) {
-                    if (videoPlayer == null) {
-                        return;
-                    }
-                    if (videoPlayer.isPlaying() && playbackState == ExoPlayer.STATE_ENDED && videoEditedInfo != null) {
-                        videoPlayer.seekTo(videoEditedInfo.startTime > 0 ? videoEditedInfo.startTime : 0);
-                    }
-                }
-
-                @Override
-                public void onError(VideoPlayer player, Exception e) {
-                    FileLog.e(e);
-                }
-
-                @Override
-                public void onVideoSizeChanged(int width, int height, int unappliedRotationDegrees, float pixelWidthHeightRatio) {
-
-                }
-
-                @Override
-                public void onRenderedFirstFrame() {
-
-                }
-            });
-            videoPlayer.setTextureView(textureView);
-            videoPlayer.preparePlayer(Uri.fromFile(file), "other");
-            videoPlayer.play();
-            videoPlayer.setMute(true);
-            startProgressTimer();
-
-            AnimatorSet animatorSet = new AnimatorSet();
-            animatorSet.playTogether(
-                    ObjectAnimator.ofFloat(buttonsLayout, View.ALPHA, 0.0f),
-                    ObjectAnimator.ofInt(paint, AnimationProperties.PAINT_ALPHA, 0),
-                    ObjectAnimator.ofFloat(muteImageView, View.ALPHA, 1.0f));
-            animatorSet.setDuration(180);
-            animatorSet.setInterpolator(new DecelerateInterpolator());
-            animatorSet.start();
-
-            EGL14.eglDestroySurface(eglDisplay, eglSurface);
-            eglSurface = EGL14.EGL_NO_SURFACE;
-            if (surface != null) {
-                surface.release();
-                surface = null;
-            }
-            if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
-                EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
-                EGL14.eglDestroyContext(eglDisplay, eglContext);
-                EGL14.eglReleaseThread();
-                EGL14.eglTerminate(eglDisplay);
-            }
-            eglDisplay = EGL14.EGL_NO_DISPLAY;
-            eglContext = EGL14.EGL_NO_CONTEXT;
-            eglConfig = null;
-        }
-
-        public static final int ENCODER_SEND_CANCEL = 0;
-        public static final int ENCODER_SEND_SEND = 1;
-        public static final int ENCODER_SEND_PLAYER = 2;
-
-        private boolean sentMedia;
-
-        private void handleStopRecording(final int send, final SendOptions sendOptions) {
-            final boolean runDone;
-            if (send == ENCODER_SEND_SEND && (videoEditedInfo == null || !videoEditedInfo.needConvert()) && !delegate.isInScheduleMode()) {
-                runDone = false;
-                if (!sentMedia) {
-                    sentMedia = true;
-                    AndroidUtilities.runOnUIThread(() -> {
-                        videoEditedInfo = new VideoEditedInfo();
-                        videoEditedInfo.startTime = -1;
-                        videoEditedInfo.endTime = -1;
-                        videoEditedInfo.estimatedSize = Math.max(1, size);
-                        videoEditedInfo.roundVideo = true;
-                        videoEditedInfo.file = file;
-                        videoEditedInfo.encryptedFile = encryptedFile;
-                        videoEditedInfo.key = key;
-                        videoEditedInfo.iv = iv;
-                        videoEditedInfo.framerate = 25;
-                        videoEditedInfo.resultWidth = videoEditedInfo.originalWidth = 360;
-                        videoEditedInfo.resultHeight = videoEditedInfo.originalHeight = 360;
-                        videoEditedInfo.originalPath = videoFile.getAbsolutePath();
-                        videoEditedInfo.notReadyYet = true;
-                        videoEditedInfo.thumb = firstFrameThumb;
-                        videoEditedInfo.estimatedDuration = recordedTime;
-                        firstFrameThumb = null;
-                        MediaController.PhotoEntry entry = new MediaController.PhotoEntry(0, 0, 0, videoFile.getAbsolutePath(), 0, true, 0, 0, 0);
-                        if (sendOptions != null) {
-                            entry.ttl = sendOptions.ttl;
-                            entry.effectId = sendOptions.effectId;
-                        }
-                        delegate.sendMedia(entry, videoEditedInfo, sendOptions == null || sendOptions.notify, sendOptions != null ? sendOptions.scheduleDate : 0, sendOptions != null ? sendOptions.scheduleRepeatPeriod : 0, false, sendOptions != null ? sendOptions.stars : 0);
-                    });
-                }
-            } else {
-                runDone = true;
-            }
-            if (running && !pauseRecorder) {
-                FileLog.d("InstantCamera handleStopRecording running=false");
-                sendWhenDone = send;
-                sendWhenDoneOptions = sendOptions;
-                running = false;
-                return;
-            }
-            try {
-                FileLog.d("InstantCamera handleStopRecording drain encoders");
-                drainEncoder(true);
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
-            if (videoEncoder != null) {
-                try {
-                    videoEncoder.stop();
-                    videoEncoder.release();
-                    videoEncoder = null;
-                } catch (Exception e) {
-                    FileLog.e(e);
-                }
-            }
-            if (audioEncoder != null) {
-                try {
-                    audioEncoder.stop();
-                    audioEncoder.release();
-                    audioEncoder = null;
-
-                    setBluetoothScoOn(false);
-                } catch (Exception e) {
-                    FileLog.e(e);
-                }
-            }
-            if (previewFile != null) {
-                previewFile.delete();
-                previewFile = null;
-            }
-            if (mediaMuxer != null) {
-                if (WRITE_TO_FILE_IN_BACKGROUND) {
-                    CountDownLatch countDownLatch = new CountDownLatch(1);
-                    fileWriteQueue.postRunnable(() -> {
-                        try {
-                            mediaMuxer.finishMovie();
-                        } catch (Exception e) {
-                            e.printStackTrace();
-                        }
-                        countDownLatch.countDown();
-                    });
-                    try {
-                        countDownLatch.await();
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-                } else {
-                    try {
-                        mediaMuxer.finishMovie();
-                    } catch (Exception e) {
-                        FileLog.e(e);
-                    }
-                }
-                FileLog.d("InstantCamera handleStopRecording finish muxer");
-                if (writingToDifferentFile) {
-                    if (videoFile.exists()) {
-                        try {
-                            videoFile.delete();
-                        } catch (Exception e) {
-                            FileLog.e("InstantCamera copying fileToWrite to videoFile, deleting videoFile error " + videoFile);
-                            FileLog.e(e);
-                        }
-                    }
-                    if (!fileToWrite.renameTo(videoFile)) {
-                        FileLog.e("InstantCamera unable to rename file, try move file");
-                        try {
-                            AndroidUtilities.copyFile(fileToWrite, videoFile);
-                            fileToWrite.delete();
-                        } catch (IOException e) {
-                            FileLog.e(e);
-                            FileLog.e("InstantCamera unable to move file");
-                        }
-                    }
-                }
-            }
-            if (send != 2) {
-                if (generateKeyframeThumbsQueue != null) {
-                    generateKeyframeThumbsQueue.cleanupQueue();
-                    generateKeyframeThumbsQueue.recycle();
-                    generateKeyframeThumbsQueue = null;
-                }
-            }
-            FileLog.d("InstantCamera handleStopRecording send " + send);
-            if (send == ENCODER_SEND_CANCEL) {
-                FileLoader.getInstance(currentAccount).cancelFileUpload(videoFile.getAbsolutePath(), false);
-                try {
-                    fileToWrite.delete();
-                } catch (Throwable ignore) {}
-                try {
-                    videoFile.delete();
-                } catch (Throwable ignore) {}
-            } else {
-                if (runDone && (send != ENCODER_SEND_SEND || !sentMedia)) {
-                    sentMedia = true;
-                    AndroidUtilities.runOnUIThread(() -> {
-                        if (videoEditedInfo == null) {
-                            videoEditedInfo = new VideoEditedInfo();
-                            videoEditedInfo.startTime = -1;
-                            videoEditedInfo.endTime = -1;
-                        }
-                        if (videoEditedInfo.needConvert()) {
-                            file = null;
-                            encryptedFile = null;
-                            key = null;
-                            iv = null;
-                            double totalDuration = videoEditedInfo.estimatedDuration;
-                            long startTime = videoEditedInfo.startTime >= 0 ? videoEditedInfo.startTime : 0;
-                            long endTime = videoEditedInfo.endTime >= 0 ? videoEditedInfo.endTime : videoEditedInfo.estimatedDuration;
-                            videoEditedInfo.estimatedDuration = endTime - startTime;
-                            videoEditedInfo.estimatedSize = Math.max(1, (long) (size * (videoEditedInfo.estimatedDuration / totalDuration)));
-                            videoEditedInfo.bitrate = 1000000;
-                            if (videoEditedInfo.startTime > 0) {
-                                videoEditedInfo.startTime *= 1000;
-                            }
-                            if (videoEditedInfo.endTime > 0) {
-                                videoEditedInfo.endTime *= 1000;
-                            }
-                            FileLoader.getInstance(currentAccount).cancelFileUpload(cameraFile.getAbsolutePath(), false);
-                        } else {
-                            videoEditedInfo.estimatedSize = Math.max(1, size);
-                        }
-                        videoEditedInfo.roundVideo = true;
-                        videoEditedInfo.file = file;
-                        videoEditedInfo.encryptedFile = encryptedFile;
-                        videoEditedInfo.key = key;
-                        videoEditedInfo.iv = iv;
-                        videoEditedInfo.framerate = 25;
-                        videoEditedInfo.resultWidth = videoEditedInfo.originalWidth = 360;
-                        videoEditedInfo.resultHeight = videoEditedInfo.originalHeight = 360;
-                        videoEditedInfo.originalPath = videoFile.getAbsolutePath();
-                        final VideoEditedInfo info = videoEditedInfo;
-                        if (send == ENCODER_SEND_SEND) {
-                            if (delegate.isInScheduleMode()) {
-                                AlertsCreator.createScheduleDatePickerDialog(delegate.getParentActivity(), delegate.getDialogId(), (notify, scheduleDate, scheduleRepeatPeriod) -> {
-                                    MediaController.PhotoEntry entry = new MediaController.PhotoEntry(0, 0, 0, videoFile.getAbsolutePath(), 0, true, 0, 0, 0);
-                                    if (sendOptions != null) {
-                                        entry.ttl = sendOptions.ttl;
-                                        entry.effectId = sendOptions.effectId;
-                                    }
-                                    delegate.sendMedia(entry, info, notify || sendOptions == null || sendOptions.notify, scheduleDate != 0 ? scheduleDate : sendOptions != null ? sendOptions.scheduleDate : 0, scheduleRepeatPeriod != 0 ? scheduleRepeatPeriod : sendOptions != null ? sendOptions.scheduleRepeatPeriod : 0, false, sendOptions != null ? sendOptions.stars : 0);
-                                    startAnimation(false, false);
-                                }, () -> {
-                                    startAnimation(false, false);
-                                }, resourcesProvider);
-                            } else {
-                                MediaController.PhotoEntry entry = new MediaController.PhotoEntry(0, 0, 0, videoFile.getAbsolutePath(), 0, true, 0, 0, 0);
-                                if (sendOptions != null) {
-                                    entry.ttl = sendOptions.ttl;
-                                    entry.effectId = sendOptions.effectId;
-                                }
-                                delegate.sendMedia(entry, info, sendOptions == null || sendOptions.notify, sendOptions != null ? sendOptions.scheduleDate : 0, sendOptions != null ? sendOptions.scheduleRepeatPeriod : 0, false, sendOptions != null ? sendOptions.stars : 0);
-                            }
-                            videoEditedInfo = null;
-                        } else {
-                            setupVideoPlayer(videoFile);
-                            info.estimatedDuration = recordedTime;
-                            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.audioDidSent, recordingGuid, info, videoFile.getAbsolutePath(), keyframeThumbs);
-                        }
-                    });
-                }
-                AndroidUtilities.runOnUIThread(() -> {
-                    if (sentMedia && videoEditedInfo != null) {
-                        videoEditedInfo.notReadyYet = false;
-                    }
-                    didWriteData(videoFile, 0, true);
-                    MediaController.getInstance().requestRecordAudioFocus(false);
-                });
-            }
-            EGL14.eglDestroySurface(eglDisplay, eglSurface);
-            eglSurface = EGL14.EGL_NO_SURFACE;
-            if (surface != null) {
-                surface.release();
-                surface = null;
-            }
-            if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
-                EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
-                EGL14.eglDestroyContext(eglDisplay, eglContext);
-                EGL14.eglReleaseThread();
-                EGL14.eglTerminate(eglDisplay);
-            }
-            eglDisplay = EGL14.EGL_NO_DISPLAY;
-            eglContext = EGL14.EGL_NO_CONTEXT;
-            eglConfig = null;
-            handler.exit();
-            if (overlayHelper != null) {
-                overlayHelper.destroy();
-                overlayHelper = null;
-            }
-            AndroidUtilities.runOnUIThread(() -> {
-                InstantCameraView.this.videoEncoder = null;
-            });
-        }
-
-        private void setBluetoothScoOn(boolean scoOn) {
-            AudioManager am = (AudioManager) ApplicationLoader.applicationContext.getSystemService(Context.AUDIO_SERVICE);
-            if (SharedConfig.recordViaSco && !PermissionRequest.hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) {
-                SharedConfig.recordViaSco = false;
-                SharedConfig.saveConfig();
-            }
-            if (am.isBluetoothScoAvailableOffCall() && SharedConfig.recordViaSco || !scoOn) {
-                BluetoothAdapter btAdapter = BluetoothAdapter.getDefaultAdapter();
-                try {
-                    if (btAdapter != null && btAdapter.getProfileConnectionState(BluetoothProfile.HEADSET) == BluetoothProfile.STATE_CONNECTED || !scoOn) {
-                        if (scoOn && !am.isBluetoothScoOn()) {
-                            am.startBluetoothSco();
-                        } else if (!scoOn && am.isBluetoothScoOn()) {
-                            am.stopBluetoothSco();
-                        }
-                    }
-                } catch (SecurityException ignored) {
-                } catch (Throwable e) {
-                    FileLog.e(e);
-                    try {
-                        if (!scoOn && am.isBluetoothScoOn()) {
-                            am.stopBluetoothSco();
-                        }
-                    } catch (Exception e2) {
-                        FileLog.e(e2);
-                    }
-                }
-            }
-        }
-
-        private void prepareEncoder(boolean fromPause) {
-            setBluetoothScoOn(true);
-
-            try {
-                int recordBufferSize = AudioRecord.getMinBufferSize(audioSampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-                if (recordBufferSize <= 0) {
-                    recordBufferSize = 3584;
-                }
-                int bufferSize = 2048 * 24;
-                if (bufferSize < recordBufferSize) {
-                    bufferSize = ((recordBufferSize / 2048) + 1) * 2048 * 2;
-                }
-                buffers.clear();
-                for (int a = 0; a < 3; a++) {
-                    buffers.add(new AudioBufferInfo());
-                }
-
-                if (fromPause) {
-                    prevVideoLast = videoLast + videoLastDt;
-                    prevAudioLast = audioLast + audioLastDt;
-                    firstVideoFrameSincePause = true;
-                } else {
-                    prevVideoLast = -1;
-                    prevAudioLast = -1;
-                    currentTimestamp = 0;
-                }
-                lastTimestamp = -1;
-                lastCommitedFrameTime = 0;
-                audioStartTime = -1;
-                audioFirst = -1;
-                videoFirst = -1;
-                videoLast = -1;
-                videoDiff = -1;
-                audioLast = -1;
-                audioDiff = -1;
-                skippedFirst = false;
-                skippedTime = 0;
-
-                audioRecorder = new AudioRecord(MediaRecorder.AudioSource.DEFAULT, audioSampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize);
-                audioRecorder.startRecording();
-                if (BuildVars.LOGS_ENABLED) {
-                    FileLog.d("InstantCamera initied audio record with channels " + audioRecorder.getChannelCount() + " sample rate = " + audioRecorder.getSampleRate() + " bufferSize = " + bufferSize);
-                }
-                pauseRecorder = false;
-                Thread thread = new Thread(recorderRunnable);
-                thread.setPriority(Thread.MAX_PRIORITY);
-                thread.start();
-
-                audioBufferInfo = new MediaCodec.BufferInfo();
-                videoBufferInfo = new MediaCodec.BufferInfo();
-
-                MediaFormat audioFormat = new MediaFormat();
-                audioFormat.setString(MediaFormat.KEY_MIME, AUDIO_MIME_TYPE);
-                audioFormat.setInteger(MediaFormat.KEY_SAMPLE_RATE, audioSampleRate);
-                audioFormat.setInteger(MediaFormat.KEY_CHANNEL_COUNT, 1);
-                audioFormat.setInteger(MediaFormat.KEY_BIT_RATE, MessagesController.getInstance(currentAccount).roundAudioBitrate * 1024);
-                audioFormat.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 2048 * AudioBufferInfo.MAX_SAMPLES);
-
-                audioEncoder = MediaCodec.createEncoderByType(AUDIO_MIME_TYPE);
-                audioEncoder.configure(audioFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-                audioEncoder.start();
-
-                videoEncoder = MediaCodec.createEncoderByType(VIDEO_MIME_TYPE);
-                firstEncode = true;
-
-                MediaFormat format = MediaFormat.createVideoFormat(VIDEO_MIME_TYPE, videoWidth, videoHeight);
-
-                format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
-                format.setInteger(MediaFormat.KEY_BIT_RATE, videoBitrate);
-                format.setInteger(MediaFormat.KEY_FRAME_RATE, FRAME_RATE);
-                format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, IFRAME_INTERVAL);
-
-                videoEncoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-                surface = videoEncoder.createInputSurface();
-                videoEncoder.start();
-
-                if (!fromPause) {
-                    boolean isSdCard = ImageLoader.isSdCardPath(videoFile);
-                    fileToWrite = videoFile;
-                    if (isSdCard) {
-                        try {
-                            fileToWrite = new File(ApplicationLoader.getFilesDirFixed(), "camera_tmp.mp4");
-                            if (fileToWrite.exists()) {
-                                fileToWrite.delete();
-                            }
-                            writingToDifferentFile = true;
-                        } catch (Throwable e) {
-                            FileLog.e(e);
-                            fileToWrite = videoFile;
-                            writingToDifferentFile = false;
-                        }
-                    }
-                    Mp4Movie movie = new Mp4Movie();
-                    movie.setCacheFile(fileToWrite);
-                    movie.setRotation(0);
-                    movie.setSize(videoWidth, videoHeight);
-                    mediaMuxer = new MP4Builder().createMovie(movie, isSecretChat, false);
-                    mediaMuxer.setAllowSyncFiles(allowSendingWhileRecording = SharedConfig.deviceIsHigh());
-                }
-
-                AndroidUtilities.runOnUIThread(() -> {
-                    if (cancelled) {
-                        return;
-                    }
-                    try {
-                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                    } catch (Exception ignore) {}
-                    AndroidUtilities.lockOrientation(delegate.getParentActivity());
-                    recordPlusTime = fromPause ? recordedTime : 0;
-                    recordStartTime = System.currentTimeMillis();
-                    recording = true;
-                    updateFlash();
-                    invalidate();
-                    NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.recordStarted, recordingGuid, false);
-                });
-            } catch (Exception ioe) {
-                throw new RuntimeException(ioe);
-            }
-
-            if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
-                throw new RuntimeException("EGL already set up");
-            }
-
-            eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
-            if (eglDisplay == EGL14.EGL_NO_DISPLAY) {
-                throw new RuntimeException("unable to get EGL14 display");
-            }
-            int[] version = new int[2];
-            if (!EGL14.eglInitialize(eglDisplay, version, 0, version, 1)) {
-                eglDisplay = null;
-                throw new RuntimeException("unable to initialize EGL14");
-            }
-
-            if (eglContext == EGL14.EGL_NO_CONTEXT) {
-                int renderableType = EGL14.EGL_OPENGL_ES2_BIT;
-
-                int[] attribList = {
-                        EGL14.EGL_RED_SIZE, 8,
-                        EGL14.EGL_GREEN_SIZE, 8,
-                        EGL14.EGL_BLUE_SIZE, 8,
-                        EGL14.EGL_ALPHA_SIZE, 8,
-                        EGL14.EGL_RENDERABLE_TYPE, renderableType,
-                        0x3142, 1,
-                        EGL14.EGL_NONE
-                };
-                android.opengl.EGLConfig[] configs = new android.opengl.EGLConfig[1];
-                int[] numConfigs = new int[1];
-                if (!EGL14.eglChooseConfig(eglDisplay, attribList, 0, configs, 0, configs.length, numConfigs, 0)) {
-                    throw new RuntimeException("Unable to find a suitable EGLConfig");
-                }
-
-                int[] attrib2_list = {
-                        EGL14.EGL_CONTEXT_CLIENT_VERSION, 2,
-                        EGL14.EGL_NONE
-                };
-                eglContext = EGL14.eglCreateContext(eglDisplay, configs[0], sharedEglContext, attrib2_list, 0);
-                eglConfig = configs[0];
-            }
-
-            int[] values = new int[1];
-            EGL14.eglQueryContext(eglDisplay, eglContext, EGL14.EGL_CONTEXT_CLIENT_VERSION, values, 0);
-
-            if (eglSurface != EGL14.EGL_NO_SURFACE) {
-                throw new IllegalStateException("surface already created");
-            }
-
-            int[] surfaceAttribs = {
-                    EGL14.EGL_NONE
-            };
-            eglSurface = EGL14.eglCreateWindowSurface(eglDisplay, eglConfig, surface, surfaceAttribs, 0);
-            if (eglSurface == null) {
-                throw new RuntimeException("surface was null");
-            }
-
-            if (!EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) {
-                if (BuildVars.LOGS_ENABLED) {
-                    FileLog.e("eglMakeCurrent failed " + GLUtils.getEGLErrorString(EGL14.eglGetError()));
-                }
-                throw new RuntimeException("eglMakeCurrent failed");
-            }
+        @Override
+        public void onEncoderSurfaceCreated(int width, int height) {
+            videoWidth = width;
+            videoHeight = height;
+            blendEnabled = false;
             GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
 
             if (overlayHelper != null) {
                 overlayHelper.destroy();
-                overlayHelper = null;
             }
             overlayHelper = new InstantCameraVideoEncoderOverlayHelper(videoWidth, videoHeight);
 
-            String vertexShaderSource, fragmentShaderSource;
-            if (overlayHelper != null) {
-                vertexShaderSource = VERTEX_SHADER;
-                fragmentShaderSource = createFragmentShaderV2(previewSize[0]);
-            } else if (useCamera2) {
-                vertexShaderSource = AndroidUtilities.readRes(R.raw.instant_lanczos_vert);
-                fragmentShaderSource = AndroidUtilities.readRes(R.raw.instant_lanczos_frag_oes);
-            } else {
-                vertexShaderSource = VERTEX_SHADER;
-                fragmentShaderSource = createFragmentShader(previewSize[0]);
-            }
-            int vertexShader = loadShader(GLES20.GL_VERTEX_SHADER, vertexShaderSource);
-            int fragmentShader = loadShader(GLES20.GL_FRAGMENT_SHADER, fragmentShaderSource);
+            int vertexShader = loadShader(GLES20.GL_VERTEX_SHADER, VERTEX_SHADER);
+            int fragmentShader = loadShader(GLES20.GL_FRAGMENT_SHADER,
+                    ExteraConfig.getCameraType() == CameraType.CAMERA_X ?
+                            CameraXSession.ENCODER_FRAGMENT_SHADER : createFragmentShaderV2(previewSize[0]));
             if (vertexShader != 0 && fragmentShader != 0) {
                 drawProgram = GLES20.glCreateProgram();
                 GLES20.glAttachShader(drawProgram, vertexShader);
@@ -3430,226 +2953,129 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
             }
         }
 
-        public Surface getInputSurface() {
-            return surface;
-        }
+        @Override
+        public boolean onDrawEncoderFrame(long frameDeltaNs, RoundVideoEncoder.FrameSnapshot frame) {
+            if (!cameraTextureAvailable || drawProgram == 0) {
+                return false;
+            }
+            FloatBuffer vertexBuffer = InstantCameraView.this.vertexBuffer;
+            FloatBuffer oldTextureBuffer = oldTextureTextureBuffer;
+            if (vertexBuffer == null) {
+                FileLog.d("InstantCamera encoder skip frame, no vertex buffer");
+                return false;
+            }
+            frameTextureBuffer.clear();
+            frameTextureBuffer.put(frame.textureCoords);
+            frameTextureBuffer.position(0);
 
-        private void didWriteData(File file, long availableSize, boolean last) {
-            if (videoConvertFirstWrite) {
-                FileLoader.getInstance(currentAccount).uploadFile(file.toString(), isSecretChat, false, 1, ConnectionsManager.FileTypeVideo, false);
-                videoConvertFirstWrite = false;
-                if (last) {
-                    FileLoader.getInstance(currentAccount).checkUploadNewDataAvailable(file.toString(), isSecretChat, availableSize, last ? file.length() : 0);
+            if (overlayHelper != null) {
+                overlayHelper.bind();
+            }
+
+            GLES20.glUseProgram(drawProgram);
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+            GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 12, vertexBuffer);
+            GLES20.glEnableVertexAttribArray(positionHandle);
+            GLES20.glVertexAttribPointer(textureHandle, 2, GLES20.GL_FLOAT, false, 8, frameTextureBuffer);
+            GLES20.glEnableVertexAttribArray(textureHandle);
+            GLES20.glUniformMatrix4fv(vertexMatrixHandle, 1, false, frame.mvpMatrix, 0);
+
+            GLES20.glUniform2f(resolutionHandle, videoWidth, videoHeight);
+
+            if (oldCameraTexture[0] != 0 && oldTextureBuffer != null && !bothCameras) {
+                if (!blendEnabled) {
+                    GLES20.glEnable(GLES20.GL_BLEND);
+                    blendEnabled = true;
                 }
-            } else {
-                FileLoader.getInstance(currentAccount).checkUploadNewDataAvailable(file.toString(), isSecretChat, availableSize, last ? file.length() : 0);
+                if (oldTexturePreviewSize != null) {
+                    GLES20.glUniform2f(previewSizeHandle, oldTexturePreviewSize.getWidth(), oldTexturePreviewSize.getHeight());
+                }
+                GLES20.glVertexAttribPointer(textureHandle, 2, GLES20.GL_FLOAT, false, 8, oldTextureBuffer);
+
+                GLES20.glUniformMatrix4fv(textureMatrixHandle, 1, false, moldSTMatrix, 0);
+                GLES20.glUniform1f(alphaHandle, 1.0f);
+                GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oldCameraTexture[0]);
+                GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
             }
-        }
 
-        public void drainEncoder(boolean endOfStream) throws Exception {
-            if (endOfStream) {
-                videoEncoder.signalEndOfInputStream();
+            if (frame.previewWidth > 0 && frame.previewHeight > 0) {
+                GLES20.glUniform2f(previewSizeHandle, frame.previewWidth, frame.previewHeight);
+                GLES20.glUniform2f(texelSizeHandle, 1f / frame.previewWidth / 2f, 1f / frame.previewHeight / 2f);
             }
 
-            ByteBuffer[] encoderOutputBuffers = null;
-            while (true) {
-                int encoderStatus = videoEncoder.dequeueOutputBuffer(videoBufferInfo, 10000);
-                if (encoderStatus == MediaCodec.INFO_TRY_AGAIN_LATER) {
-                    if (!endOfStream || pauseRecorder) {
-                        break;
-                    }
-                } else if (encoderStatus == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) {
-                } else if (encoderStatus == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    MediaFormat newFormat = videoEncoder.getOutputFormat();
-                    if (videoTrackIndex == -5) {
-                        videoTrackIndex = mediaMuxer.addTrack(newFormat, false);
-                        if (newFormat.containsKey(MediaFormat.KEY_PREPEND_HEADER_TO_SYNC_FRAMES) && newFormat.getInteger(MediaFormat.KEY_PREPEND_HEADER_TO_SYNC_FRAMES) == 1) {
-                            ByteBuffer spsBuff = newFormat.getByteBuffer("csd-0");
-                            ByteBuffer ppsBuff = newFormat.getByteBuffer("csd-1");
-                            prependHeaderSize = spsBuff.limit() + ppsBuff.limit();
-                        }
-                    }
-                } else if (encoderStatus >= 0) {
-                    ByteBuffer encodedData;
-                    encodedData = videoEncoder.getOutputBuffer(encoderStatus);
-                    if (encodedData == null) {
-                        throw new RuntimeException("encoderOutputBuffer " + encoderStatus + " was null");
-                    }
-                    if (videoBufferInfo.size > 1) {
-                        if ((videoBufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) == 0) {
-                            if (prependHeaderSize != 0 && (videoBufferInfo.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0) {
-                                videoBufferInfo.offset += prependHeaderSize;
-                                videoBufferInfo.size -= prependHeaderSize;
-                            }
-                            if (firstEncode && (videoBufferInfo.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0) {
-                                if (videoBufferInfo.size > 100) {
-                                    encodedData.position(videoBufferInfo.offset);
-                                    byte[] temp = new byte[100];
-                                    encodedData.get(temp);
-                                    int nalCount = 0;
-                                    for (int a = 0; a < temp.length - 4; a++) {
-                                        if (temp[a] == 0 && temp[a + 1] == 0 && temp[a + 2] == 0 && temp[a + 3] == 1) {
-                                            nalCount++;
-                                            if (nalCount > 1) {
-                                                videoBufferInfo.offset += a;
-                                                videoBufferInfo.size -= a;
-                                                break;
-                                            }
-                                        }
-                                    }
-                                }
-                                firstEncode = false;
-                            }
-                            if (WRITE_TO_FILE_IN_BACKGROUND) {
-                                MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
-                                bufferInfo.size = videoBufferInfo.size;
-                                bufferInfo.offset = videoBufferInfo.offset;
-                                bufferInfo.flags = videoBufferInfo.flags;
-                                bufferInfo.presentationTimeUs = videoBufferInfo.presentationTimeUs;
-                                ByteBuffer byteBuffer = AndroidUtilities.cloneByteBuffer(encodedData);
-                                fileWriteQueue.postRunnable(() -> {
-                                    long availableSize = 0;
-                                    try {
-                                        availableSize = mediaMuxer.writeSampleData(videoTrackIndex, byteBuffer, bufferInfo, true);
-                                    } catch (Exception e) {
-                                        e.printStackTrace();
-                                    }
-                                    if (availableSize != 0 && !writingToDifferentFile && allowSendingWhileRecording) {
-                                        didWriteData(videoFile, availableSize, false);
-                                    }
-                                });
-                            } else {
-                                long availableSize = mediaMuxer.writeSampleData(videoTrackIndex, encodedData, videoBufferInfo, true);
-                                if (availableSize != 0 && !writingToDifferentFile && allowSendingWhileRecording) {
-                                    didWriteData(videoFile, availableSize, false);
-                                }
-                            }
-                        } else if (videoTrackIndex == -5) {
-                            byte[] csd = new byte[videoBufferInfo.size];
-                            encodedData.limit(videoBufferInfo.offset + videoBufferInfo.size);
-                            encodedData.position(videoBufferInfo.offset);
-                            encodedData.get(csd);
-                            ByteBuffer sps = null;
-                            ByteBuffer pps = null;
-                            for (int a = videoBufferInfo.size - 1; a >= 0; a--) {
-                                if (a > 3) {
-                                    if (csd[a] == 1 && csd[a - 1] == 0 && csd[a - 2] == 0 && csd[a - 3] == 0) {
-                                        sps = ByteBuffer.allocate(a - 3);
-                                        pps = ByteBuffer.allocate(videoBufferInfo.size - (a - 3));
-                                        sps.put(csd, 0, a - 3).position(0);
-                                        pps.put(csd, a - 3, videoBufferInfo.size - (a - 3)).position(0);
-                                        break;
-                                    }
-                                } else {
-                                    break;
-                                }
-                            }
+            final int tex = frame.textureId;
+            if (tex != Integer.MIN_VALUE) {
+                GLES20.glUniformMatrix4fv(textureMatrixHandle, 1, false, frame.stMatrix, 0);
+                GLES20.glUniform1f(alphaHandle, cameraTextureAlpha);
+                GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, tex);
+                GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+            }
 
-                            MediaFormat newFormat = MediaFormat.createVideoFormat("video/avc", videoWidth, videoHeight);
-                            if (sps != null && pps != null) {
-                                newFormat.setByteBuffer("csd-0", sps);
-                                newFormat.setByteBuffer("csd-1", pps);
-                            }
-                            videoTrackIndex = mediaMuxer.addTrack(newFormat, false);
-                        }
-                    }
-                    videoEncoder.releaseOutputBuffer(encoderStatus, false);
-                    if ((videoBufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
-                        break;
-                    }
+            GLES20.glDisableVertexAttribArray(positionHandle);
+            GLES20.glDisableVertexAttribArray(textureHandle);
+            GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, 0);
+            GLES20.glUseProgram(0);
+
+            if (overlayHelper != null) {
+                overlayHelper.render(frameDeltaNs);
+                if (blendEnabled) {
+                    GLES20.glEnable(GLES20.GL_BLEND);
                 }
             }
 
-            while (true) {
-                int encoderStatus = audioEncoder.dequeueOutputBuffer(audioBufferInfo, 0);
-                if (encoderStatus == MediaCodec.INFO_TRY_AGAIN_LATER) {
-                    if (!endOfStream || !running && sendWhenDone == ENCODER_SEND_CANCEL || pauseRecorder) {
-                        break;
-                    }
-                } else if (encoderStatus == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) {
-                } else if (encoderStatus == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    MediaFormat newFormat = audioEncoder.getOutputFormat();
-                    if (audioTrackIndex == -5) {
-                        audioTrackIndex = mediaMuxer.addTrack(newFormat, true);
-                    }
-                } else if (encoderStatus >= 0) {
-                    ByteBuffer encodedData = audioEncoder.getOutputBuffer(encoderStatus);
-                    if (encodedData == null) {
-                        throw new RuntimeException("encoderOutputBuffer " + encoderStatus + " was null");
-                    }
-                    if ((audioBufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
-                        audioBufferInfo.size = 0;
-                    }
-                    if (audioBufferInfo.size != 0) {
-                        if (WRITE_TO_FILE_IN_BACKGROUND) {
-                            MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
-                            bufferInfo.size = audioBufferInfo.size;
-                            bufferInfo.offset = audioBufferInfo.offset;
-                            bufferInfo.flags = audioBufferInfo.flags;
-                            bufferInfo.presentationTimeUs = audioBufferInfo.presentationTimeUs;
-                            ByteBuffer byteBuffer = AndroidUtilities.cloneByteBuffer(encodedData);
-                            fileWriteQueue.postRunnable(() -> {
-                                long availableSize = 0;
-                                try {
-                                    availableSize = mediaMuxer.writeSampleData(audioTrackIndex, byteBuffer, bufferInfo, false);
-                                } catch (Exception e) {
-                                    e.printStackTrace();
-                                }
-                                if (availableSize != 0 && !writingToDifferentFile && allowSendingWhileRecording) {
-                                    didWriteData(videoFile, availableSize, false);
-                                }
-                            });
-                            if (audioEncoder != null) {
-                                audioEncoder.releaseOutputBuffer(encoderStatus, false);
-                            }
-                        } else {
-                            long availableSize = mediaMuxer.writeSampleData(audioTrackIndex, encodedData, audioBufferInfo, false);
-                            if (availableSize != 0 && !writingToDifferentFile && allowSendingWhileRecording) {
-                                didWriteData(videoFile, availableSize, false);
-                            }
-                            if (audioEncoder != null) {
-                                audioEncoder.releaseOutputBuffer(encoderStatus, false);
-                            }
-                        }
-                    } else if (audioEncoder != null) {
-                        audioEncoder.releaseOutputBuffer(encoderStatus, false);
-                    }
-                    if ((audioBufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
-                        break;
+            thumbActiveTimeNs += frameDeltaNs;
+            maybeScheduleKeyframeThumb();
+
+            if (oldCameraTexture[0] != 0 && cameraTextureAlpha < 1.0f && !bothCameras) {
+                cameraTextureAlpha += frameDeltaNs / 200000000.0f;
+                if (cameraTextureAlpha > 1) {
+                    GLES20.glDisable(GLES20.GL_BLEND);
+                    blendEnabled = false;
+                    cameraTextureAlpha = 1;
+                    GLES20.glDeleteTextures(1, oldCameraTexture, 0);
+                    oldCameraTexture[0] = 0;
+                    if (!cameraReady) {
+                        cameraReady = true;
+                        AndroidUtilities.runOnUIThread(() -> textureOverlayView.animate().setDuration(120).alpha(0.0f).setInterpolator(new DecelerateInterpolator()).start());
                     }
                 }
+            } else if (!cameraReady) {
+                cameraReady = true;
+                AndroidUtilities.runOnUIThread(() -> textureOverlayView.animate().setDuration(120).alpha(0.0f).setInterpolator(new DecelerateInterpolator()).start());
             }
+            return true;
         }
-
 
         @Override
-        protected void finalize() throws Throwable {
-            if (fileWriteQueue != null) {
-                fileWriteQueue.recycle();
-                fileWriteQueue = null;
-            }
+        public void onEncoderSurfaceDestroyed() {
             if (overlayHelper != null) {
                 overlayHelper.destroy();
                 overlayHelper = null;
             }
-            try {
-                if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
-                    EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
-                    EGL14.eglDestroyContext(eglDisplay, eglContext);
-                    EGL14.eglReleaseThread();
-                    EGL14.eglTerminate(eglDisplay);
-                    eglDisplay = EGL14.EGL_NO_DISPLAY;
-                    eglContext = EGL14.EGL_NO_CONTEXT;
-                    eglConfig = null;
-                }
-            } finally {
-                super.finalize();
+            if (drawProgram != 0) {
+                GLES20.glDeleteProgram(drawProgram);
+                drawProgram = 0;
             }
+        }
+
+        private void maybeScheduleKeyframeThumb() {
+            if (generateKeyframeThumbsQueue == null || SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_HIGH) {
+                return;
+            }
+            if (!firstThumbPending && thumbActiveTimeNs < nextThumbActiveTimeNs) {
+                return;
+            }
+            if (!thumbTaskInFlight.compareAndSet(false, true)) {
+                return;
+            }
+            firstThumbPending = false;
+            nextThumbActiveTimeNs = thumbActiveTimeNs + 1_100_000_000L;
+            generateKeyframeThumbsQueue.postRunnable(new GenerateKeyframeThumbTask(thumbTaskInFlight));
         }
     }
 
     private String createFragmentShader(Size previewSize) {
-        if (SharedConfig.deviceIsLow() || !allowBigSizeCamera() || previewSize != null && Math.max(previewSize.getHeight(), previewSize.getWidth()) * 0.7f < MessagesController.getInstance(currentAccount).roundVideoSize) {
+        if (SharedConfig.deviceIsLow() || !allowBigSizeCamera() || previewSize != null && Math.max(previewSize.getHeight(), previewSize.getWidth()) * 0.7f < SystemUtils.getRoundVideoResolution()) {
             return "#extension GL_OES_EGL_image_external : require\n" +
                     "precision highp float;\n" +
                     "varying vec2 vTextureCoord;\n" +
@@ -3788,7 +3214,6 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
         }
     }
 
-
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
         if (ev.getAction() == MotionEvent.ACTION_DOWN && ev.getY() > getMeasuredHeight() - getPaddingBottom()) {
@@ -3823,15 +3248,22 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
             }
         }
 
+        if (ExteraConfig.getCameraType() == CameraType.CAMERA_X) {
+            getParent().requestDisallowInterceptTouchEvent(true);
+            scaleGestureDetector.onTouchEvent(ev);
+            return true;
+        }
+
         if (ev.getActionMasked() == MotionEvent.ACTION_DOWN || ev.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN) {
             if (maybePinchToZoomTouchMode && !isInPinchToZoomTouchMode && ev.getPointerCount() == 2 && finishZoomTransition == null && recording) {
                 pinchStartDistance = (float) Math.hypot(ev.getX(1) - ev.getX(0), ev.getY(1) - ev.getY(0));
 
-                pinchScale = 1f;
-
                 pointerId1 = ev.getPointerId(0);
                 pointerId2 = ev.getPointerId(1);
                 isInPinchToZoomTouchMode = true;
+                zoomSlider.beginPinchZoomGesture();
+                zoomWas = false;
+                initialCameraZoom = cameraZoom;
             }
             if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 AndroidUtilities.rectTmp.set(cameraContainer.getX(), cameraContainer.getY(), cameraContainer.getX() + cameraContainer.getMeasuredWidth(), cameraContainer.getY() + cameraContainer.getMeasuredHeight());
@@ -3851,68 +3283,187 @@ public class InstantCameraView extends InstantCameraViewBase implements Notifica
             }
             if (index1 == -1 || index2 == -1) {
                 isInPinchToZoomTouchMode = false;
-
                 finishZoom();
                 return false;
             }
-            pinchScale = (float) Math.hypot(ev.getX(index2) - ev.getX(index1), ev.getY(index2) - ev.getY(index1)) / pinchStartDistance;
+
+            float newDistance = (float) Math.hypot(ev.getX(index2) - ev.getX(index1), ev.getY(index2) - ev.getY(index1));
+
+            float baseZoomSensitivity = 0.002f;
+            float zoomSensitivity;
+
             if (useCamera2) {
                 if (camera2SessionCurrent != null) {
-                    float zoom = Utilities.clamp(pinchScale, camera2SessionCurrent.getMaxZoom(), camera2SessionCurrent.getMinZoom());
-                    camera2SessionCurrent.setZoom(zoom);
+                    zoomSensitivity = baseZoomSensitivity * (camera2SessionCurrent.getMaxZoom() - camera2SessionCurrent.getMinZoom());
+                } else {
+                    zoomSensitivity = baseZoomSensitivity;
                 }
             } else {
-                float zoom = Math.min(1f, Math.max(0, pinchScale - 1f));
-                cameraSession.setZoom(zoom);
+                zoomSensitivity = baseZoomSensitivity;
             }
+
+            float zoomDelta = (newDistance - pinchStartDistance) * zoomSensitivity;
+
+            cameraZoom = initialCameraZoom + zoomDelta;
+
+            if (useCamera2) {
+                if (camera2SessionCurrent != null) {
+                    cameraZoom = Utilities.clamp(cameraZoom, camera2SessionCurrent.getMaxZoom(), camera2SessionCurrent.getMinZoom());
+                    camera2SessionCurrent.setZoom(cameraZoom);
+                }
+            } else {
+                cameraZoom = Utilities.clamp(cameraZoom, 1.0f, 0.0f);
+                if (cameraSession != null) {
+                    cameraSession.setZoom(cameraZoom);
+                }
+            }
+            zoomSlider.syncZoom(cameraZoom);
+            zoomWas = true;
         } else if ((ev.getActionMasked() == MotionEvent.ACTION_UP || (ev.getActionMasked() == MotionEvent.ACTION_POINTER_UP && checkPointerIds(ev)) || ev.getActionMasked() == MotionEvent.ACTION_CANCEL) && isInPinchToZoomTouchMode) {
             isInPinchToZoomTouchMode = false;
-            finishZoom();
+            if (zoomWas) {
+                finishZoom();
+            } else {
+                zoomSlider.endPinchZoomGesture();
+            }
         }
         return true;
     }
 
-    ValueAnimator finishZoomTransition;
+    private float initialCameraZoom = 0f;
+
+    private ValueAnimator finishZoomTransition;
+    private ValueAnimator zoomAnimator;
+
+    private void cancelZoomAnimations() {
+        zoomSlider.cancelZoomAnimation();
+        if (zoomAnimator != null) {
+            zoomAnimator.cancel();
+            zoomAnimator = null;
+        }
+        if (finishZoomTransition != null) {
+            finishZoomTransition.cancel();
+            finishZoomTransition = null;
+        }
+    }
 
     public void finishZoom() {
-        if (finishZoomTransition != null) {
+        // The pinch is over regardless of whether the zoom itself is allowed to spring back.
+        zoomSlider.endPinchZoomGesture();
+        if (finishZoomTransition != null || ExteraConfig.getStaticZoom()) {
             return;
         }
 
-        float zoom;
+        if (ExteraConfig.getCameraType() == CameraType.CAMERA_X) {
+            zoomSlider.animateToResetZoom();
+        } else {
+            if (cameraZoom > 0f) {
+                finishZoomTransition = ValueAnimator.ofFloat(cameraZoom, useCamera2 ? 1 : 0);
+                finishZoomTransition.addUpdateListener(valueAnimator -> {
+                    cameraZoom = (float) valueAnimator.getAnimatedValue();
+                    if (useCamera2) {
+                        if (camera2SessionCurrent != null) {
+                            camera2SessionCurrent.setZoom(cameraZoom);
+                        }
+                    } else {
+                        if (cameraSession != null) {
+                            cameraSession.setZoom(cameraZoom);
+                        }
+                    }
+                    zoomSlider.syncZoom(cameraZoom);
+                });
+                finishZoomTransition.addListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        if (finishZoomTransition != null) {
+                            finishZoomTransition = null;
+                        }
+                    }
+                });
+                finishZoomTransition.setDuration(350);
+                finishZoomTransition.setInterpolator(CubicBezierInterpolator.DEFAULT);
+                finishZoomTransition.start();
+            }
+        }
+    }
+
+    private void adjustZoom(boolean increase) {
+        if (!isCameraReady() || (zoomAnimator != null && zoomAnimator.isRunning())) {
+            return;
+        }
+        if (ExteraConfig.getCameraType() == CameraType.CAMERA_X) {
+            zoomSlider.stepZoom(increase);
+            return;
+        }
+        cancelZoomAnimations();
+        zoomSlider.beginSteppedZoomGesture();
+
+        double zoomCoefficient = 1.75;
+        float targetZoom = cameraZoom;
         if (useCamera2) {
             if (camera2SessionCurrent == null) return;
-            zoom = Utilities.clamp(pinchScale, camera2SessionCurrent.getMaxZoom(), camera2SessionCurrent.getMinZoom());
+            float minRatio = camera2SessionCurrent.getMinZoom();
+            float maxRatio = camera2SessionCurrent.getMaxZoom();
+
+            double optimalSteps = Math.log(maxRatio) / Math.log(zoomCoefficient);
+            int steps = (int) Math.round(optimalSteps);
+            if (steps < 1) steps = 1;
+            float stepFactor = (float) Math.pow(maxRatio, 1.0 / steps);
+
+            if (increase) {
+                targetZoom = cameraZoom * stepFactor;
+            } else {
+                targetZoom = cameraZoom / stepFactor;
+                if (targetZoom < 1.0f) {
+                    targetZoom = 1.0f;
+                }
+            }
+            targetZoom = Utilities.clamp(targetZoom, maxRatio, minRatio);
         } else {
-            zoom = Math.min(1f, Math.max(0, pinchScale - 1f));
+            targetZoom += (float) 0.125 * (increase ? 1 : -1);
+            targetZoom = Utilities.clamp(targetZoom, 1.0f, 0.0f);
         }
 
-        if (zoom > 0f) {
-            finishZoomTransition = ValueAnimator.ofFloat(zoom, 0);
-            finishZoomTransition.addUpdateListener(valueAnimator -> {
-                if (useCamera2) {
-                    if (camera2SessionCurrent != null) {
-                        camera2SessionCurrent.setZoom((float) valueAnimator.getAnimatedValue());
-                    }
-                } else {
-                    if (cameraSession != null) {
-                        cameraSession.setZoom((float) valueAnimator.getAnimatedValue());
-                    }
-                }
-            });
-            finishZoomTransition.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    if (finishZoomTransition != null) {
-                        finishZoomTransition = null;
-                    }
-                }
-            });
-
-            finishZoomTransition.setDuration(350);
-            finishZoomTransition.setInterpolator(CubicBezierInterpolator.DEFAULT);
-            finishZoomTransition.start();
+        if (cameraZoom == targetZoom) {
+            return;
         }
+
+        zoomAnimator = ValueAnimator.ofFloat(cameraZoom, targetZoom);
+        zoomAnimator.setDuration(175);
+        zoomAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
+        zoomAnimator.addUpdateListener(animation -> {
+            cameraZoom = (float) animation.getAnimatedValue();
+            if (useCamera2) {
+                if (camera2SessionCurrent != null) {
+                    camera2SessionCurrent.setZoom(cameraZoom);
+                }
+            } else if (cameraSession != null) {
+                cameraSession.setZoom(cameraZoom);
+            }
+            zoomSlider.syncZoom(cameraZoom);
+        });
+        zoomAnimator.start();
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
+            adjustZoom(true);
+            return true;
+        } else if (event.getAction() == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            adjustZoom(false);
+            return true;
+        }
+
+        return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    public boolean isCameraReady() {
+        boolean xReady = ExteraConfig.getCameraType() == CameraType.CAMERA_X ?
+                cameraXSession != null && cameraXSession.isReady() :
+                isCameraSessionInitiated();
+        return cameraReady && xReady && cameraThread != null;
     }
 
     public interface Delegate {

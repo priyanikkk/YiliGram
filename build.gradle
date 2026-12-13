@@ -5,29 +5,38 @@ buildscript {
         google()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.13.2'
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.0"
-        // YILI: Python runtime for the plugin engine (MIT, https://chaquo.com/chaquopy/)
-        classpath 'com.chaquo.python:gradle:17.2.0'
+        classpath 'com.android.tools.build:gradle:9.1.1'
+        classpath 'com.google.gms:google-services:4.6.0'
+        classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.8'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.20"
+        classpath "org.jetbrains.kotlin:kotlin-serialization:2.3.20"
     }
+}
+plugins {
+    id("com.chaquo.python") version "17.0.2" apply false
+    id("com.google.devtools.ksp") version '2.3.14' apply false
+    id 'androidx.baselineprofile' version '1.5.0' apply false
 }
 repositories {
     google()
 }
 
-// YILI: build secrets come from local.properties or environment variables, never from git.
-ext.yiliLocalProps = new Properties()
-def yiliLocalPropsFile = rootProject.file('local.properties')
-if (yiliLocalPropsFile.exists()) {
-    yiliLocalPropsFile.withInputStream { ext.yiliLocalProps.load(it) }
+tasks.register("assembleLiteAndFullBetaDebug") {
+    group = "build"
+    description = "Assembles both liteBetaDebug and fullBetaDebug APKs."
+    dependsOn([
+            ":TMessagesProj:assembleLiteBetaDebug",
+            ":TMessagesProj:assembleFullBetaDebug"
+    ])
 }
-// Local builds may restrict native ABIs to speed up compilation: -PyiliAbis=arm64-v8a,x86_64
-ext.yiliAbiFilters = { List<String> defaults ->
-    project.hasProperty('yiliAbis') ? project.property('yiliAbis').toString().split(',')*.trim() : defaults
-}
-ext.yiliSecret = { String propName, String envName ->
-    def value = ext.yiliLocalProps.getProperty(propName) ?: System.getenv(envName)
-    return value != null ? value.trim() : ""
+
+tasks.register("assembleLiteAndFullAfatRelease") {
+    group = "build"
+    description = "Assembles both liteAfatRelease and fullAfatRelease APKs."
+    dependsOn([
+            ":TMessagesProj:assembleLiteAfatRelease",
+            ":TMessagesProj:assembleFullAfatRelease"
+    ])
 }
 
 // Strip JLatexMath fonts we don't ship (transitive AAR assets from
@@ -54,7 +63,7 @@ subprojects {
                     def manifestFile = file("${project.projectDir}/src/main/AndroidManifest.xml")
 
                     if (manifestFile.exists()) {
-                        def manifest = new XmlSlurper().parse(manifestFile)
+                        def manifest = new groovy.xml.XmlSlurper().parse(manifestFile)
                         def manifestPackage = manifest.@package.text()
 
                         if (manifestPackage) {

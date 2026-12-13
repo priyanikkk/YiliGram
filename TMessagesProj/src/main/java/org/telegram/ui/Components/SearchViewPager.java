@@ -8,7 +8,6 @@ import android.animation.AnimatorListenerAdapter;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
@@ -72,6 +71,7 @@ import org.telegram.ui.FilteredSearchView;
 import org.telegram.ui.PremiumPreviewFragment;
 import org.telegram.ui.ReportBottomSheet;
 import org.telegram.ui.SearchAdsInfoBottomSheet;
+import com.exteragram.messenger.utils.chats.ForwardContext;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -128,6 +128,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
     public final static int forwardItemId = 201;
     public final static int deleteItemId = 202;
     public final static int speedItemId = 203;
+    public final static int forwardNoQuoteItemId = 204;
 
     private ActionBarMenuItem speedItem;
     private ActionBarMenuItem gotoItem;
@@ -626,7 +627,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
     }
 
     public boolean isDownloadsTab(int position) {
-        return viewPagerAdapter != null && viewPagerAdapter.getItemViewType(position) == 2;
+        return viewPagerAdapter != null && position >= 0 && position < viewPagerAdapter.getItemCount() && viewPagerAdapter.getItemViewType(position) == 2;
     }
 
     public ActionBarMenu getActionMode() {
@@ -661,6 +662,9 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
     public void updateTabs(boolean animated) {
         viewPagerAdapter.updateItems();
         fillTabs(animated);
+        if (currentPosition >= viewPagerAdapter.getItemCount()) {
+            setPosition(Math.max(0, viewPagerAdapter.getItemCount() - 1));
+        }
         if (tabsView != null) {
             tabsView.finishAddingTabs();
         }
@@ -879,6 +883,10 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
             }
             gotoItem = actionMode.addItemWithWidth(gotoItemId, R.drawable.msg_message, AndroidUtilities.dp(54), getString(R.string.AccDescrGoToMessage));
             forwardItem = actionMode.addItemWithWidth(forwardItemId, R.drawable.msg_forward, AndroidUtilities.dp(54), getString(R.string.Forward));
+            forwardItem.setOnLongClickListener(v -> {
+                onActionBarItemClick(forwardNoQuoteItemId);
+                return true;
+            });
             deleteItem = actionMode.addItemWithWidth(deleteItemId, R.drawable.msg_delete, AndroidUtilities.dp(54), getString(R.string.Delete));
         }
         if (selectedMessagesCountTextView != null) {
@@ -925,7 +933,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
     }
 
     private boolean isSpeedItemVisible() {
-        if (UserConfig.getInstance(currentAccount).isPremium() || MessagesController.getInstance(currentAccount).premiumFeaturesBlocked()) {
+        if (true || UserConfig.getInstance(currentAccount).isPremium() || MessagesController.getInstance(currentAccount).premiumFeaturesBlocked()) {
             return false;
         }
         for (MessageObject obj : selectedFiles.values()) {
@@ -976,10 +984,12 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
             }
             MessageObject messageObject = selectedFiles.values().iterator().next();
             goToMessage(messageObject);
-        } else if (id == forwardItemId) {
+        } else if (id == forwardItemId || id == forwardNoQuoteItemId) {
+            final boolean forwardNoQuote = id == forwardNoQuoteItemId;
             Bundle args = new Bundle();
             args.putBoolean("onlySelect", true);
             args.putInt("dialogsType", DialogsActivity.DIALOGS_TYPE_FORWARD);
+            args.putBoolean(ForwardContext.FORWARD_NOQUOTE, forwardNoQuote);
             DialogsActivity fragment = new DialogsActivity(args);
             fragment.setDelegate((fragment1, dids, message, param, notify, scheduleDate, scheduleRepeatPeriod, topicsFragment) -> {
                 ArrayList<MessageObject> fmessages = new ArrayList<>();
@@ -998,7 +1008,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
                         if (message != null) {
                             AccountInstance.getInstance(currentAccount).getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of(message.toString(), did, null, null, null, true, null, null, null, true, 0, 0, null, false));
                         }
-                        AccountInstance.getInstance(currentAccount).getSendMessagesHelper().sendMessage(fmessages, did, false,false, true, 0, 0);
+                        AccountInstance.getInstance(currentAccount).getSendMessagesHelper().sendMessage(fmessages, did, forwardNoQuote, false, true, 0, 0);
                     }
                     fragment1.finishFragment();
                 } else {
@@ -1017,8 +1027,10 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
                             return true;
                         }
                     }
+                    args1.putBoolean(ForwardContext.FORWARD_NOQUOTE, forwardNoQuote);
                     ChatActivity chatActivity = new ChatActivity(args1);
                     fragment1.presentFragment(chatActivity, true);
+                    chatActivity.setForwardParams(forwardNoQuote);
                     chatActivity.showFieldPanelForForward(true, fmessages);
                 }
                 return true;
@@ -1386,6 +1398,17 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
     }
 
     private NotificationCenter.ObserversGroup observersGroup;
+    private boolean channelsUpdatePending;
+
+    @Override
+    public void setVisibility(int visibility) {
+        super.setVisibility(visibility);
+        if (visibility == View.VISIBLE && channelsUpdatePending && channelsSearchAdapter != null) {
+            channelsUpdatePending = false;
+            channelsSearchAdapter.updateMyChannels();
+            channelsSearchAdapter.update(false);
+        }
+    }
 
     @Override
     protected void onAttachedToWindow() {
@@ -1431,6 +1454,10 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
             channelsSearchAdapter.updateMyChannels();
             channelsSearchAdapter.update(true);
         } else if (id == NotificationCenter.dialogDeleted || id == NotificationCenter.dialogsNeedReload) {
+            if (getVisibility() != View.VISIBLE) {
+                channelsUpdatePending = true;
+                return;
+            }
             channelsSearchAdapter.updateMyChannels();
             channelsSearchAdapter.update(true);
         } else if (id == NotificationCenter.reloadWebappsHints) {
@@ -1460,7 +1487,12 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
     }
 
     public void showDownloads() {
-        setPosition((expandedPublicPosts ? 1 : 0) + 5);
+        for (int i = 0; i < viewPagerAdapter.items.size(); i++) {
+            if (viewPagerAdapter.items.get(i).type == ViewPagerAdapter.DOWNLOADS_TYPE) {
+                setPosition(i);
+                return;
+            }
+        }
     }
 
     public int getPositionForType(int initialSearchType) {
@@ -1541,7 +1573,9 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
             }
             items.add(new Item(CHANNELS_TYPE));
             items.add(new Item(BOTS_TYPE));
-            items.add(new Item(POSTS_TYPE));
+            if (UserConfig.getInstance(currentAccount).isPremium()) {
+                items.add(new Item(POSTS_TYPE));
+            }
             if (!showOnlyDialogsAdapter) {
                 Item item = new Item(FILTER_TYPE);
                 item.filterIndex = 0;
@@ -1659,7 +1693,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
             if (items.get(position).type == POSTS_TYPE) {
                 return 6;
             }
-            return items.get(position).type + position;
+            return 10 + position;
         }
 
         @Override

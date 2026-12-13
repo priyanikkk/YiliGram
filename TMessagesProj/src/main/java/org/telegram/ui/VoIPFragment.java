@@ -548,6 +548,12 @@ public class VoIPFragment implements
 
     private void destroy() {
         if (VoIPService.getSharedInstance() != null) {
+            // this unregisterStateListener never called because
+            // VoIPService.getSharedInstance() becomes null
+            // before this destroy() method being called
+
+            // idk how to fix it
+
             VoIPService.getSharedInstance().unregisterStateListener(this);
         }
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.webRtcSpeakerAmplitudeEvent);
@@ -2459,7 +2465,7 @@ public class VoIPFragment implements
             buf.write(service.getGA());
             auth_key = buf.toByteArray();
         } catch (Exception checkedExceptionsAreBad) {
-            FileLog.e(checkedExceptionsAreBad, false);
+            FileLog.e(checkedExceptionsAreBad);
         }
         if (auth_key == null) {
             return;
@@ -2694,6 +2700,10 @@ public class VoIPFragment implements
     private void setMicrohoneAction(VoIpSwitchLayout bottomButton, VoIPService service, boolean animated) {
         bottomButton.setType(VoIpSwitchLayout.Type.MICRO, service.isMicMute());
         currentUserCameraFloatingLayout.setMuted(service.isMicMute(), animated);
+//        if (IconManager.INSTANCE.isBasePackOnly(ExteraConfig.ICON_PACK_SOLAR)) {
+//            bottomButton.setCrossOffset(-AndroidUtilities.dpf2(3.5f));
+//            bottomButton.setCrossOffsetY(-AndroidUtilities.dpf2(6f));
+//        }
         bottomButton.setOnBtnClickedListener((view) -> {
             final VoIPService serviceInstance = VoIPService.getSharedInstance();
             if (serviceInstance != null) {
@@ -2728,6 +2738,8 @@ public class VoIPFragment implements
             } else {
                 bottomButton.setType(VoIpSwitchLayout.Type.VIDEO, true, fast);
             }
+//            bottomButton.setCrossOffset(-AndroidUtilities.dpf2(3.5f + (IconManager.INSTANCE.isBasePackOnly(ExteraConfig.ICON_PACK_SOLAR) ? 3.5f : 0)));
+//            bottomButton.setCrossOffsetY(-AndroidUtilities.dpf2(IconManager.INSTANCE.isBasePackOnly(ExteraConfig.ICON_PACK_SOLAR) ? 3.5f : 0));
             bottomButton.setOnBtnClickedListener(view -> {
                 AndroidUtilities.cancelRunOnUIThread(hideUIRunnable);
                 hideUiRunnableWaiting = false;

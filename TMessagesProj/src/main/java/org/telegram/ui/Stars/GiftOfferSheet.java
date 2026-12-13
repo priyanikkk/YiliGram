@@ -563,7 +563,7 @@ public class GiftOfferSheet extends BottomSheetWithRecyclerListView {
             LocaleController.formatString(R.string.GiftOfferButtonStars, isTon ? inputAmount.asDecimalString() :
                 LocaleController.formatNumber(inputAmount.asDecimal(), ',')),
             isTon ? spanRefTon: spanRefStars
-        )), animated);
+        ), resourcesProvider), animated);
     }
 
     private void checkButtonEnabled(boolean animated) {

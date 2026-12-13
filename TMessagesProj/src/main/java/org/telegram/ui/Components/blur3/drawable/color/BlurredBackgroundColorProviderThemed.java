@@ -1,13 +1,14 @@
 package org.telegram.ui.Components.blur3.drawable.color;
 
+import androidx.core.graphics.ColorUtils;
+
 import org.telegram.messenger.AndroidUtilities;
 import android.graphics.Color;
 
-import com.yiligram.ui.YiliGlass;
-
+import org.telegram.messenger.LiteMode;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
-import org.telegram.utils.glass.GlassEngine;
 
 public class BlurredBackgroundColorProviderThemed implements BlurredBackgroundColorProvider {
 
@@ -16,7 +17,7 @@ public class BlurredBackgroundColorProviderThemed implements BlurredBackgroundCo
     private float alpha;
 
     public BlurredBackgroundColorProviderThemed(Theme.ResourcesProvider resourcesProvider, int backgroundColorId) {
-        this(resourcesProvider, backgroundColorId, Float.NaN);
+        this(resourcesProvider, backgroundColorId, LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS) ? 0.85f : 0.76f);
     }
 
     public BlurredBackgroundColorProviderThemed(Theme.ResourcesProvider resourcesProvider, int backgroundColorId, float alpha) {
@@ -82,31 +83,28 @@ public class BlurredBackgroundColorProviderThemed implements BlurredBackgroundCo
     }
 
     private int themeGeneration = ThemeBind.generation();
-    private int glassGeneration = GlassEngine.getGlassSettingsGenerationId();
 
     // not a view: nothing dispatches updateColors() on theme switches for every owner, so the getters refresh lazily
     private void checkThemeGeneration() {
         final int generation = ThemeBind.generation();
-        if (themeGeneration != generation || glassGeneration != GlassEngine.getGlassSettingsGenerationId()) {
+        if (themeGeneration != generation) {
             updateColors();
         }
     }
 
     public void updateColors() {
         themeGeneration = ThemeBind.generation();
-        glassGeneration = GlassEngine.getGlassSettingsGenerationId();
         final int color = Theme.getColor(backgroundColorId, resourcesProvider);
-        final boolean dark = isDark();
-        backgroundColor = Theme.multAlpha(color, Float.isNaN(alpha) ? YiliGlass.controlOpacity(dark) : alpha);
+        backgroundColor = Theme.multAlpha(color, alpha);
 
-        if (dark) {
-            strokeColorTop = 0x58FFFFFF;
-            strokeColorBottom = 0x22FFFFFF;
-            shadowColor = 0x38000000;
+        if (isDark()) {
+            strokeColorTop = 0x28FFFFFF;
+            strokeColorBottom = 0x14FFFFFF;
+            shadowColor = 0;
         } else {
-            strokeColorTop = 0xE8FFFFFF;
-            strokeColorBottom = 0x2716243C;
-            shadowColor = 0x280E2945;
+            strokeColorTop = 0xFFFFFFFF;
+            strokeColorBottom = 0xFFFFFFFF;
+            shadowColor = 0x20000000; //0x19000000;
         }
     }
 

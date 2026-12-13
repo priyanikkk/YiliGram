@@ -592,6 +592,15 @@ public class AnimatedTextView extends View {
             }
         }
 
+        public void relayoutText() {
+            if (currentText == null) {
+                return;
+            }
+            CharSequence text = currentText;
+            currentText = null;
+            setText(text, false, true);
+        }
+
         private void clearOldParts() {
             if (oldParts != null) {
                 for (int i = 0; i < oldParts.length; ++i) {
@@ -602,12 +611,12 @@ public class AnimatedTextView extends View {
         }
 
         private void clearCurrentParts() {
-            if (oldParts != null) {
-                for (int i = 0; i < oldParts.length; ++i) {
-                    oldParts[i].detach();
+            if (currentParts != null) {
+                for (int i = 0; i < currentParts.length; ++i) {
+                    currentParts[i].detach();
                 }
             }
-            oldParts = null;
+            currentParts = null;
         }
 
         public CharSequence getText() {
@@ -1024,7 +1033,9 @@ public class AnimatedTextView extends View {
                     resetCurrentHeight();
                     for (int i = 0; i < currentParts.length; ++i) {
                         StaticLayout layout = makeLayout(currentParts[i].layout.getText(), width - (int) Math.ceil(Math.min(currentWidth, oldWidth)));
-                        currentParts[i] = new Part(layout, currentParts[i].offset, currentParts[i].toOppositeIndex);
+                        final Part previous = currentParts[i];
+                        currentParts[i] = new Part(layout, previous.offset, previous.toOppositeIndex);
+                        previous.detach();
                         currentWidth += currentParts[i].width;
                         includeCurrentPartHeight(currentParts[i]);
                     }
@@ -1034,7 +1045,9 @@ public class AnimatedTextView extends View {
                     resetOldHeight();
                     for (int i = 0; i < oldParts.length; ++i) {
                         StaticLayout layout = makeLayout(oldParts[i].layout.getText(), width - (int) Math.ceil(Math.min(currentWidth, oldWidth)));
-                        oldParts[i] = new Part(layout, oldParts[i].offset, oldParts[i].toOppositeIndex);
+                        final Part previous = oldParts[i];
+                        oldParts[i] = new Part(layout, previous.offset, previous.toOppositeIndex);
+                        previous.detach();
                         oldWidth += oldParts[i].width;
                         includeOldPartHeight(oldParts[i]);
                     }
@@ -1146,7 +1159,7 @@ public class AnimatedTextView extends View {
         }
 
         public void setAnimationProperties(float moveAmplitude, long startDelay, long duration, TimeInterpolator interpolator) {
-            setAnimationProperties(moveAmplitude, startDelay, duration, 1.0f, interpolator);
+            setAnimationProperties(moveAmplitude, startDelay, duration, 0f, interpolator);
         }
 
         public void setAnimationProperties(float moveAmplitude, long startDelay, long duration, float wave, TimeInterpolator interpolator) {
@@ -1269,6 +1282,7 @@ public class AnimatedTextView extends View {
                 toSetMoveDown = false;
             }
         });
+        setTypeface(AndroidUtilities.regular());
     }
 
     public void setMaxWidth(int width) {
@@ -1284,11 +1298,11 @@ public class AnimatedTextView extends View {
         }
         if (lastMaxWidth != width && getLayoutParams().width != 0) {
             drawable.setBounds(getPaddingLeft(), getPaddingTop(), width - getPaddingRight(), height - getPaddingBottom());
-            drawable.setText(drawable.getText(), false, true);
+            drawable.relayoutText();
         }
         lastMaxWidth = width;
         if (adaptWidth && MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.AT_MOST) {
-            width = getPaddingLeft() + (int) Math.ceil(drawable.getWidth()) + getPaddingRight();
+            width = getPaddingLeft() + (int) Math.ceil(drawable.getAnimateToWidth()) + getPaddingRight();
         }
         setMeasuredDimension(width, height);
     }
@@ -1346,10 +1360,10 @@ public class AnimatedTextView extends View {
                 return;
             }
         }
-        int wasWidth = (int) drawable.getWidth();
+        int wasWidth = (int) drawable.getAnimateToWidth();
         drawable.setBounds(getPaddingLeft(), getPaddingTop(), lastMaxWidth - getPaddingRight(), getMeasuredHeight() - getPaddingBottom());
         drawable.setText(text, animated, moveDown);
-        if (wasWidth < drawable.getWidth() || !animated && wasWidth != drawable.getWidth()) {
+        if (wasWidth != (int) drawable.getAnimateToWidth() || !animated) {
             requestLayout();
         }
     }

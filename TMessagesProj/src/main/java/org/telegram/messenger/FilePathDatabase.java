@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.function.Consumer;
 
 public class FilePathDatabase {
 
@@ -185,7 +186,9 @@ public class FilePathDatabase {
             CountDownLatch syncLatch = new CountDownLatch(1);
             String[] res = new String[1];
 
-            postRunnable(() -> {
+            // push operations faster on the main thread
+            Consumer<Runnable> runner = Thread.currentThread() == ApplicationLoader.applicationHandler.getLooper().getThread() ? this::postToFrontRunnable : this::postRunnable;
+            runner.accept(() -> {
                 ensureDatabaseCreated();
                 if (database != null) {
                     SQLiteCursor cursor = null;
@@ -531,8 +534,9 @@ public class FilePathDatabase {
         boolean[] res = new boolean[]{false};
         postRunnable(() -> {
             ensureDatabaseCreated();
+            SQLiteCursor cursor = null;
             try {
-                SQLiteCursor cursor = database.queryFinalized("SELECT flags FROM paths WHERE path = '" + path + "'");
+                cursor = database.queryFinalized("SELECT flags FROM paths WHERE path = '" + path + "'");
                 if (cursor.next()) {
                     res[0] = (cursor.intValue(0) & FLAG_LOCALLY_CREATED) != 0;
                 }
@@ -540,6 +544,9 @@ public class FilePathDatabase {
                 FileLog.e(e);
             } finally {
                 syncLatch.countDown();
+                if (cursor != null) {
+                    cursor.dispose();
+                }
             }
         });
 

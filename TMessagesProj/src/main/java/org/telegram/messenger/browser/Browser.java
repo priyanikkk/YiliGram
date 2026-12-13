@@ -33,6 +33,7 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.ShareBroadcastReceiver;
 import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.Utilities;
 import org.telegram.messenger.support.customtabs.CustomTabsCallback;
 import org.telegram.messenger.support.customtabs.CustomTabsClient;
 import org.telegram.messenger.support.customtabs.CustomTabsIntent;
@@ -108,12 +109,14 @@ public class Browser {
                 public void onServiceConnected(CustomTabsClient client) {
                     customTabsClient = client;
                     if (MessagesController.getInstance(UserConfig.selectedAccount).isWebBrowserUseCustomTabs()) {
-                        if (customTabsClient != null) {
-                            try {
-                                customTabsClient.warmup(0);
-                            } catch (Exception e) {
-                                FileLog.e(e);
-                            }
+                        if (client != null) {
+                            Utilities.externalNetworkQueue.postRunnable(() -> {
+                                try {
+                                    client.warmup(0);
+                                } catch (Exception e) {
+                                    FileLog.e(e);
+                                }
+                            });
                         }
                     }
                 }
@@ -465,7 +468,7 @@ public class Browser {
                     Intent share = new Intent(ApplicationLoader.applicationContext, ShareBroadcastReceiver.class);
                     share.setAction(Intent.ACTION_SEND);
 
-                    PendingIntent copy = PendingIntent.getBroadcast(ApplicationLoader.applicationContext, 0, new Intent(ApplicationLoader.applicationContext, CustomTabsCopyReceiver.class), PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                    PendingIntent copy = PendingIntent.getBroadcast(ApplicationLoader.applicationContext, 0, new Intent(ApplicationLoader.applicationContext, CustomTabsCopyReceiver.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
                     CustomTabsIntent.Builder builder = new CustomTabsIntent.Builder(getSession());
 
@@ -662,7 +665,7 @@ public class Browser {
             context.startActivity(intent);
             return true;
         } catch (ActivityNotFoundException e) {
-            FileLog.e(e, false);
+            FileLog.e(e);
         } catch (Exception e) {
             FileLog.e(e);
         }
@@ -780,7 +783,7 @@ public class Browser {
             try {
                 Intent viewIntent = new Intent(Intent.ACTION_VIEW, uri);
                 List<ResolveInfo> allActivities = ApplicationLoader.applicationContext.getPackageManager().queryIntentActivities(viewIntent, 0);
-                if (allActivities != null && allActivities.size() >= 1) {
+                if (!allActivities.isEmpty()) {
                     return false;
                 }
             } catch (Exception ignore) {
@@ -974,7 +977,7 @@ public class Browser {
             }
             return sb.toString();
         } catch (Exception e) {
-            FileLog.e(e, false);
+            FileLog.e(e);
             return url;
         }
     }

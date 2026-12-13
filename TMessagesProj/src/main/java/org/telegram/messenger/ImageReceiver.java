@@ -352,7 +352,7 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
     private float pressedProgress;
     private int animateFromIsPressed;
     private String uniqKeyPrefix;
-    private ArrayList<Runnable> loadingOperations = new ArrayList<>();
+    private final ArrayList<Runnable> loadingOperations = new ArrayList<>();
     private boolean attachedToWindow;
     private boolean videoThumbIsSame;
     private boolean allowLoadingOnAttachedOnly = false;
@@ -425,7 +425,6 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
     }
 
     public void setForUserOrChat(TLObject object, Drawable avatarDrawable, Object parentObject, boolean animationEnabled, int vectorType, boolean big) {
-        yiliAvatar = true; // YILI: avatar frames
         if (parentObject == null) {
             parentObject = object;
         }
@@ -1880,32 +1879,7 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
         return draw(canvas, null);
     }
 
-    // YILI: avatars set through setForUserOrChat can be cut to an M3 shape (AvatarFrames)
-    public boolean yiliAvatar;
-    /** YILI: outline morph progress, see AvatarFrames.playMorph. */
-    public float yiliMorph = 1f;
-
-    private boolean isRoundAvatar() {
-        int r = roundRadius[0];
-        return r > 0 && roundRadius[1] == r && roundRadius[2] == r && roundRadius[3] == r
-                && r * 2 >= Math.min(imageW, imageH) * 0.85f;
-    }
-
     public boolean draw(Canvas canvas, BackgroundThreadDrawHolder backgroundThreadDrawHolder) {
-        if (yiliAvatar && backgroundThreadDrawHolder == null && canvas != null && !com.yiligram.avatars.AvatarFrames.drawingFramed
-                && isRoundAvatar() && com.yiligram.avatars.AvatarFrames.begin(canvas, imageX, imageY, imageW, imageH, yiliMorph)) {
-            boolean wasRound = useRoundRadius;
-            if (emptyRoundRadius == null) {
-                emptyRoundRadius = new int[4];
-            }
-            useRoundRadius = false;
-            try {
-                return draw(canvas, null);
-            } finally {
-                useRoundRadius = wasRound;
-                com.yiligram.avatars.AvatarFrames.end(canvas);
-            }
-        }
         boolean result = false;
         if (gradientBitmap != null && currentImageKey != null) {
             canvas.save();
@@ -2447,6 +2421,10 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
 
     public void setSideClip(float value) {
         sideClip = value;
+    }
+
+    public float getSideClip() {
+        return sideClip;
     }
 
     public float getCenterX() {
@@ -3246,7 +3224,9 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
     }
 
     public void addLoadingImageRunnable(Runnable loadOperationRunnable) {
-        loadingOperations.add(loadOperationRunnable);
+        synchronized (loadingOperations) {
+            loadingOperations.add(loadOperationRunnable);
+        }
     }
 
     public ArrayList<Runnable> getLoadingOperations() {

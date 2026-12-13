@@ -60,6 +60,8 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.exteragram.messenger.ExteraConfig;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
@@ -356,6 +358,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
             });
             listView.setLayoutManager(layoutManager);
             listView.setAdapter(listAdapter = new RecyclerListView.SelectionAdapter() {
+
                 @Override
                 public boolean isEnabled(RecyclerView.ViewHolder holder) {
                     return holder.getItemViewType() == VIEW_TYPE_ICON || holder.getItemViewType() == VIEW_TYPE_TEXT || holder.getItemViewType() == VIEW_TYPE_GIFT || holder.getItemViewType() == VIEW_TYPE_GIFT_FOREIGN;
@@ -1056,7 +1059,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                     } else {
                         yoff = -(cell.getHeight() - AndroidUtilities.rectTmp2.centerY()) - AndroidUtilities.dp(16);
                     }
-                    xoff = AndroidUtilities.rectTmp2.centerX() - (AndroidUtilities.displaySize.x - popupWidth) + dp(12);
+                    xoff = AndroidUtilities.rectTmp2.centerX() - (cell.getRight() - popupWidth);
                 }
             }
             SelectAnimatedEmojiDialog popupLayout = new SelectAnimatedEmojiDialog(PeerColorActivity.this, getContext(), true, xoff, type == PAGE_NAME ? SelectAnimatedEmojiDialog.TYPE_SET_REPLY_ICON : SelectAnimatedEmojiDialog.TYPE_SET_REPLY_ICON_BOTTOM, true, getResourceProvider(), type == PAGE_NAME ? 24 : 16, cell.getColor()) {
@@ -1245,7 +1248,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                 final AmountUtils.Amount stars = gift.getResellAmount(AmountUtils.Currency.STARS);
                 if (gift.resale_ton_only) {
                     final AmountUtils.Amount ton = gift.getResellAmount(AmountUtils.Currency.TON);
-                    buttonState.text = StarsIntroActivity.whiteGram(true, StarsIntroActivity.replaceStars(true, LocaleController.formatString(R.string.ResellGiftBuyTON, ton.asFormatString())));
+                    buttonState.text = StarsIntroActivity.whiteGram(true, StarsIntroActivity.replaceStars(true, LocaleController.formatString(R.string.ResellGiftBuyTON, ton.asFormatString())), getResourceProvider());
                     buttonState.subText = StarsIntroActivity.replaceStars(formatPluralStringComma("ResellGiftBuyEq", (int) stars.asDecimal()));
                 } else {
                     buttonState.text = StarsIntroActivity.replaceStars(formatPluralStringComma("ResellGiftBuy", (int) stars.asDecimal()));
@@ -1432,20 +1435,20 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
 
     public void updateThemeColors() {
         SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
-        String dayThemeName = preferences.getString("lastDayTheme", com.yiligram.bridge.ThemeBridge.THEME_LIGHT);
+        String dayThemeName = preferences.getString("lastDayTheme", "Blue");
         if (Theme.getTheme(dayThemeName) == null || Theme.getTheme(dayThemeName).isDark()) {
-            dayThemeName = com.yiligram.bridge.ThemeBridge.THEME_LIGHT;
+            dayThemeName = "Blue";
         }
-        String nightThemeName = preferences.getString("lastDarkTheme", com.yiligram.bridge.ThemeBridge.THEME_DARK);
+        String nightThemeName = preferences.getString("lastDarkTheme", "Dark Blue");
         if (Theme.getTheme(nightThemeName) == null || !Theme.getTheme(nightThemeName).isDark()) {
-            nightThemeName = com.yiligram.bridge.ThemeBridge.THEME_DARK;
+            nightThemeName = "Dark Blue";
         }
         Theme.ThemeInfo themeInfo = Theme.getActiveTheme();
         if (dayThemeName.equals(nightThemeName)) {
-            if (themeInfo.isDark() || dayThemeName.equals(com.yiligram.bridge.ThemeBridge.THEME_DARK) || dayThemeName.equals("Night")) {
-                dayThemeName = com.yiligram.bridge.ThemeBridge.THEME_LIGHT;
+            if (themeInfo.isDark() || dayThemeName.equals("Dark Blue") || dayThemeName.equals("Night")) {
+                dayThemeName = "Blue";
             } else {
-                nightThemeName = com.yiligram.bridge.ThemeBridge.THEME_DARK;
+                nightThemeName = "Dark Blue";
             }
         }
 
@@ -2114,6 +2117,10 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
         getNotificationCenter().removeObserver(this, NotificationCenter.currentUserPremiumStatusChanged);
         getNotificationCenter().removeObserver(this, NotificationCenter.starUserGiftsLoaded);
         getNotificationCenter().removeObserver(this, NotificationCenter.starGiftsLoaded);
+        // fix official memory leak
+        // onFragmentClosed doesn't called
+        // when we close fragment by swipe
+        Bulletin.removeDelegate(this);
     }
 
     private List<TLRPC.TL_availableReaction> getAvailableReactions() {
@@ -2229,6 +2236,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
         private final float lockScale = .875f;
         private final Drawable lock;
         private final PremiumGradient.PremiumGradientTools gradientTools;
+        private int foregroundColor = Integer.MIN_VALUE;
 
         public LevelLock(Context context, int lvl, Theme.ResourcesProvider resourcesProvider) {
             this(context, false, lvl, resourcesProvider);
@@ -2238,7 +2246,6 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
             this.resourcesProvider = resourcesProvider;
             text = new Text(LocaleController.formatPluralString(plus ? "BoostLevelPlus" : "BoostLevel", lvl), 12, AndroidUtilities.bold());
             lock = context.getResources().getDrawable(R.drawable.mini_switch_lock).mutate();
-            lock.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
             gradientTools = new PremiumGradient.PremiumGradientTools(Theme.key_premiumGradient1, Theme.key_premiumGradient2, -1, -1, -1, resourcesProvider);
         }
 
@@ -2257,9 +2264,14 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                     (int) (left + dp(3.33f) + lock.getIntrinsicWidth() * lockScale),
                     (int) (cy + lock.getIntrinsicHeight() * lockScale / 2f)
             );
+            final int foregroundColor = Theme.isCurrentThemeMonet(resourcesProvider) ? Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider) : Color.WHITE;
+            if (this.foregroundColor != foregroundColor) {
+                this.foregroundColor = foregroundColor;
+                lock.setColorFilter(new PorterDuffColorFilter(foregroundColor, PorterDuff.Mode.SRC_IN));
+            }
             lock.draw(canvas);
 
-            text.draw(canvas, left + dp(3.66f) + lock.getIntrinsicWidth() * lockScale, cy, Color.WHITE, 1f);
+            text.draw(canvas, left + dp(3.66f) + lock.getIntrinsicWidth() * lockScale, cy, foregroundColor, 1f);
         }
 
         @Override
@@ -2716,7 +2728,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                         }
                         if (closePaint == null) {
                             closePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                            closePaint.setColor(0xffffffff);
+                            closePaint.setColor(Theme.isCurrentThemeMonet() ? Theme.key_chats_actionIcon : Color.WHITE);
                             closePaint.setStyle(Paint.Style.STROKE);
                             closePaint.setStrokeCap(Paint.Cap.ROUND);
                         }
@@ -3623,12 +3635,12 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                     1.0f
             );
 
-            imageReceiver.setRoundRadius(isForum ? dp(18) : dp(54));
+            imageReceiver.setRoundRadius(ExteraConfig.getAvatarCorners(rectF.width(), true, isForum));
             imageReceiver.setImageCoords(rectF);
             imageReceiver.draw(canvas);
 
             final float r = rectF.width() / 2f + dp(4);
-            final float rr = dp(isForum ? 22 : 58);
+            final float rr = ExteraConfig.getAvatarCorners(r * 2f, true, isForum);
             canvas.drawRoundRect(
                     rectF.centerX() - r,
                     rectF.centerY() - r,
