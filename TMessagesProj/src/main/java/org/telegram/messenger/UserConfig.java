@@ -330,7 +330,9 @@ public class UserConfig extends BaseController {
             hasValidDialogLoadIds = preferences.contains("2dialogsLoadOffsetId") || preferences.getBoolean("hasValidDialogLoadIds", false);
             sharingMyLocationUntil = preferences.getInt("sharingMyLocationUntil", 0);
             lastMyLocationShareTime = preferences.getInt("lastMyLocationShareTime", 0);
-            filtersLoaded = preferences.getBoolean("filtersLoaded", false);
+            // Revalidate the inherited folder cache once per account after the client migration.
+            filtersLoaded = preferences.getBoolean("filtersLoaded", false)
+                    && preferences.getBoolean("yiliFoldersSynced041", false);
             premiumGiftsStickerPack = preferences.getString("premiumGiftsStickerPack", null);
             lastUpdatedPremiumGiftsStickerPack = preferences.getLong("lastUpdatedPremiumGiftsStickerPack", 0);
 

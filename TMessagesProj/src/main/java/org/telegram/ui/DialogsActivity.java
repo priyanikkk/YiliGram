@@ -7148,7 +7148,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             filterOptions = null;
         }
         final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
-        if (filters.size() > 1) {
+        if (filters.size() > 1 || (filters.size() == 1 && !filters.get(0).isDefault())) {
             if (force || filterTabsView.isEmpty()) {
                 boolean animatedUpdateItems = animated;
                 if (filterTabsView.getVisibility() != View.VISIBLE) {
@@ -7330,6 +7330,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        if (filterTabsView != null && getMessagesController().dialogFiltersLoaded) {
+            updateFilterTabs(true, false);
+        }
         mainTabsHiddenByScroll = false;
         hideOnScrollTracker.reset();
         checkUi_mainTabsVisible();
@@ -7759,7 +7762,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             actionBar.removeView(avatarContainer);
             avatarContainer = null;
             applyActionBarTitleStyle();
-            updateFilterTabs(false, false);
+            updateFilterTabs(true, false);
             floatingButton3.imageView.setVisibility(View.VISIBLE);
             if (topPanelLayout != null) {
                 if (fragmentContextViewWrapper != null) {
@@ -7847,7 +7850,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         searchIsShowed = show;
         glassEngine.invalidate();
         if (!show) {
-            updateFilterTabs(false, animated);
+            updateFilterTabs(true, animated);
         }
         if (show) {
             boolean onlyDialogsAdapter;

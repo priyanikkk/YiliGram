@@ -21,28 +21,22 @@ import com.exteragram.messenger.plugins.PluginsController
 import com.exteragram.messenger.plugins.ui.PluginsActivity
 import com.exteragram.messenger.preferences.appearance.AppearancePreferencesActivity
 import com.exteragram.messenger.preferences.chats.ChatsPreferencesActivity
-import com.exteragram.messenger.preferences.components.CommunityCardCell
 import com.exteragram.messenger.preferences.components.HeaderSettingsCell
 import com.exteragram.messenger.useSystemIconShape
 import com.exteragram.messenger.utils.addIf
 import com.exteragram.messenger.utils.system.VibratorUtils
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.BuildVars
-import org.telegram.messenger.LocaleController.formatPluralString
 import org.telegram.messenger.LocaleController.getString
-import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.messenger.browser.Browser
-import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.ActionBar
-import org.telegram.ui.Components.ItemOptions
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import org.telegram.ui.LaunchActivity
-import org.telegram.ui.community.CommunitySheet
 import java.util.ArrayList
 
-class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.NotificationCenterDelegate {
+class MainPreferencesActivity : BasePreferencesActivity() {
 
     enum class PreferenceItem {
         HEADER_CELL,
@@ -51,10 +45,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         CHATS_CATEGORY,
         PLUGINS_CATEGORY,
         OTHER_CATEGORY,
-        CHANNEL,
-        FORUM,
-        CROWDIN,
-        COMMUNITY,
         SOURCE_CODE,
         YILI_UPDATES,
         YILI_BASE;
@@ -63,26 +53,13 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
     }
 
     private lateinit var headerSettingsCell: HeaderSettingsCell
-    private var communityRequested = false
-
     override fun getTitle(): String = getString(R.string.Preferences)
     override fun needHideTitle(): Boolean = true
-
-    override fun onFragmentCreate(): Boolean {
-        notificationCenter.addWeakObserver(this, NotificationCenter.chatInfoDidLoad)
-        return super.onFragmentCreate()
-    }
-
-    override fun onFragmentDestroy() {
-        notificationCenter.removeObserver(this, NotificationCenter.chatInfoDidLoad)
-        super.onFragmentDestroy()
-    }
 
     override fun createView(context: Context): View {
         headerSettingsCell = HeaderSettingsCell(context)
         fragmentView = super.createView(context)
         if (parentLayout?.isRightLayout == true) actionBar.setBackButtonImage(R.drawable.ic_ab_close)
-        requestCommunity()
         return fragmentView
     }
 
@@ -98,22 +75,10 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         items.add(UItem.asShadow())
 
         items.add(uButton(PreferenceItem.YILI_UPDATES, getString(R.string.YiliUpdateCheck), R.drawable.msg_retry))
-        items.add(uButton(PreferenceItem.YILI_BASE, getString(R.string.YiliBase), R.drawable.msg_info, "exteraGram", showDivider = false))
+        items.add(uButton(PreferenceItem.YILI_BASE, getString(R.string.YiliAbout), R.drawable.msg_info, "YiliGram", showDivider = false))
         items.add(UItem.asShadow())
         items.add(UItem.asHeader(getString(R.string.Links)))
-        val community = findCommunity()
-        val linkedPeers = community?.let { messagesController.getChatFull(it.id)?.linked_peers }
-        val chat = community ?: findChannel()
-        val title = chat?.title ?: "exteraGram"
-        val subtitle = if (linkedPeers.isNullOrEmpty()) "@$CHANNEL_USERNAME · @$FORUM_USERNAME" else formatPluralString("CommunityWithChats", linkedPeers.size)
-        items.add(
-            CommunityCardCell.Factory.of(PreferenceItem.COMMUNITY.id, chat, title, subtitle)
-                .setLinkAlias("community", this)
-                .setLinkAlias("channel", this)
-                .setLinkAlias("chat", this)
-        )
-        items.add(uButton(PreferenceItem.CROWDIN, getString(R.string.Crowdin), R.drawable.msg_translate, "Crowdin", linkAlias = "crowdin"))
-        items.add(uButton(PreferenceItem.SOURCE_CODE, getString(R.string.SourceCode), R.drawable.msg_delete, "GitHub", showDivider = false, linkAlias = "sourceCode"))
+        items.add(uButton(PreferenceItem.SOURCE_CODE, getString(R.string.SourceCode), R.drawable.msg_link, "GitHub", showDivider = false, linkAlias = "sourceCode"))
         items.add(UItem.asShadow())
     }
 
@@ -127,18 +92,15 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             PreferenceItem.CHATS_CATEGORY -> presentFragment(ChatsPreferencesActivity())
             PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())
             PreferenceItem.OTHER_CATEGORY -> presentFragment(OtherPreferencesActivity())
-            PreferenceItem.CHANNEL -> messagesController.openByUserName(CHANNEL_USERNAME, this, 1)
-            PreferenceItem.FORUM -> messagesController.openByUserName(FORUM_USERNAME, this, 1)
-            PreferenceItem.COMMUNITY -> {
-                val community = findCommunity()
-                if (community != null) {
-                    showDialog(CommunitySheet(this, community.id))
-                } else {
-                    showCommunityOptions(view)
-                }
+            PreferenceItem.YILI_BASE -> {
+                val activity = parentActivity ?: return
+                showDialog(org.telegram.ui.ActionBar.AlertDialog.Builder(activity)
+                    .setTitle("YiliGram " + org.telegram.messenger.BuildConfig.VERSION_NAME)
+                    .setMessage(getString(R.string.YiliBase) + " exteraGram\nhttps://github.com/exteraSquad/exteraGram")
+                    .setPositiveButton(getString(R.string.OK), null)
+                    .setNegativeButton("GitHub") { _, _ -> Browser.openUrl(activity, "https://github.com/exteraSquad/exteraGram") }
+                    .create())
             }
-            PreferenceItem.CROWDIN -> Browser.openUrl(parentActivity, "https://crowdin.com/project/exteralocales")
-            PreferenceItem.YILI_BASE -> Browser.openUrl(parentActivity, "https://github.com/exteraSquad/exteraGram")
             PreferenceItem.YILI_UPDATES -> (parentActivity as? LaunchActivity)?.checkAppUpdate(true)
             PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, "https://github.com/priyanikkk/YiliGram")
         }
@@ -156,79 +118,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         return super.onLongClick(item, view, position, x, y)
     }
 
-    override fun didReceivedNotification(id: Int, account: Int, vararg args: Any?) {
-        if (id != NotificationCenter.chatInfoDidLoad) return
-        val chatFull = args.getOrNull(0) as? TLRPC.ChatFull ?: return
-        val source = findChat(COMMUNITY_SOURCE_USERNAME) ?: return
-        if (chatFull.id == source.id || chatFull.id == source.linked_community_id) {
-            findCommunity()?.let { if (chatFull.id == source.id) loadCommunityInfo(it) }
-            listView.adapter?.update(true)
-        }
-    }
-
-    private fun showCommunityOptions(view: View) {
-        ItemOptions.makeOptions(this, view).apply {
-            add(R.drawable.msg_channel, getString(R.string.ProfileChannel)) {
-                messagesController.openByUserName(CHANNEL_USERNAME, this@MainPreferencesActivity, 1)
-            }
-            add(R.drawable.msg_groups, getString(R.string.SearchAllChatsShort)) {
-                messagesController.openByUserName(FORUM_USERNAME, this@MainPreferencesActivity, 1)
-            }
-            setScrimViewBackground(listView.getClipBackground(view))
-            setDismissOnMoveOutside(true)
-            show()
-        }
-    }
-
-    private fun findChat(username: String): TLRPC.Chat? = messagesController.getUserOrChat(username) as? TLRPC.Chat
-
-    private fun findChannel(): TLRPC.Chat? = findChat(CHANNEL_USERNAME)
-
-    private fun findCommunity(): TLRPC.Chat? =
-        findChat(COMMUNITY_SOURCE_USERNAME)?.linked_community_id?.takeIf { it != 0L }?.let(messagesController::getChat)
-
-    private fun requestCommunity() {
-        if (communityRequested) return
-        communityRequested = true
-        if (findChannel() == null) {
-            messagesController.userNameResolver.resolve(CHANNEL_USERNAME) { _ ->
-                if (findChannel() != null) listView.adapter?.update(true)
-            }
-        }
-        val source = findChat(COMMUNITY_SOURCE_USERNAME)
-        if (source != null) {
-            requestCommunity(source)
-            return
-        }
-        messagesController.userNameResolver.resolve(COMMUNITY_SOURCE_USERNAME) { _ ->
-            val resolved = findChat(COMMUNITY_SOURCE_USERNAME) ?: return@resolve
-            requestCommunity(resolved)
-            listView.adapter?.update(true)
-        }
-    }
-
-    private fun requestCommunity(source: TLRPC.Chat) {
-        if (source.linked_community_id == 0L) return
-        val community = messagesController.getChat(source.linked_community_id)
-        if (community == null) {
-            messagesController.loadFullChat(source.id, classGuid, false)
-        } else {
-            loadCommunityInfo(community)
-        }
-    }
-
-    private fun loadCommunityInfo(community: TLRPC.Chat) {
-        if (messagesController.getChatFull(community.id) == null) {
-            messagesController.loadFullChat(community.id, classGuid, false)
-        }
-    }
-
     override fun getListTopPadding(topInset: Int): Int =
         topInset + ActionBar.getCurrentActionBarHeight() - AndroidUtilities.dp(20f)
-
-    private companion object {
-        const val CHANNEL_USERNAME = "exteraGram"
-        const val FORUM_USERNAME = "exteraForum"
-        const val COMMUNITY_SOURCE_USERNAME = "exteraDevLog"
-    }
 }

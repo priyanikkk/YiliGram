@@ -2435,6 +2435,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
                 if (remote != 0) {
                     getUserConfig().filtersLoaded = true;
+                    getUserConfig().getPreferences().edit().putBoolean("yiliFoldersSynced041", true).apply();
                     getUserConfig().saveConfig(false);
                     loadingRemoteFilters = false;
                     getNotificationCenter().postNotificationName(NotificationCenter.filterSettingsUpdated);

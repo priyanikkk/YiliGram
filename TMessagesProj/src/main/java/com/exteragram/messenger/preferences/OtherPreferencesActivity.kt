@@ -64,7 +64,7 @@ import org.telegram.ui.Wallet.WalletSendEnterAmount
 import java.util.ArrayList
 import java.util.Locale
 
-class OtherPreferencesActivity : BasePreferencesActivity(), NotificationCenter.NotificationCenterDelegate {
+class OtherPreferencesActivity : BasePreferencesActivity() {
 
     companion object {
         private val DONATE_ORDER = listOf("boosty", "keeper", "wallet", "card")
@@ -111,57 +111,9 @@ class OtherPreferencesActivity : BasePreferencesActivity(), NotificationCenter.N
     private val subscribers = ArrayList<BoostySubscriberDTO>()
     private val defaultDonateIcon = IconInfo(R.drawable.msg_payment_card, Color.TRANSPARENT)
 
-    private lateinit var supportBanner: SupportBannerCell
-
-    override fun onFragmentCreate(): Boolean {
-        notificationCenter.addObserver(this, NotificationCenter.updateInterfaces)
-        return super.onFragmentCreate()
-    }
-
-    override fun onFragmentDestroy() {
-        notificationCenter.removeObserver(this, NotificationCenter.updateInterfaces)
-        super.onFragmentDestroy()
-    }
-
-    override fun didReceivedNotification(id: Int, account: Int, vararg args: Any?) {
-        if (id == NotificationCenter.updateInterfaces && ::supportBanner.isInitialized && (args[0] as Int) and MessagesController.UPDATE_MASK_EMOJI_STATUS != 0) {
-            supportBanner.update(ApiController.isWatchingDonation())
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        supportBanner.update(false)
-    }
-
-    override fun createView(context: Context): View {
-        supportBanner = SupportBannerCell(context, currentAccount, resourceProvider, { SupporterBottomSheet.showAlert(this) }, ::handleSupportButtonClick)
-        DatabaseHelper.getBoostySubscribers {
-            AndroidUtilities.runOnUIThread {
-                subscribers.addAll(it)
-                if (it.isNotEmpty() && fragmentView != null) listView.adapter.update(true)
-            }
-        }
-        return super.createView(context)
-    }
-
     override fun getTitle(): String = getString(R.string.LocalOther)
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
-        donates = getDonates()
-        val isDarkTheme = Theme.isCurrentThemeDark()
-        val donateIcons = mapOf(
-            "keeper" to IconInfo(R.drawable.keeper_icon, -0xe28c0b),
-            "wallet" to IconInfo(R.drawable.settings_gram_24, -0xeb751e),
-            "card" to IconInfo(R.drawable.filled_bank_card, IconBackgroundColors.GRAY.top),
-            "boosty" to IconInfo(R.drawable.boosty_icon, if (isDarkTheme) -0x111112 else -0xdbd4d4)
-        )
-
-        if (donates.isNotEmpty() || BadgesController.isSupporter(userConfig.clientUserId)) {
-            items.add(UItem.asCustomShadow(supportBanner).setId(OtherItem.SUPPORT_BANNER.id))
-        }
-        addDonateSection(items, donates, donateIcons)
-
         items.add(UItem.asHeader("Google"))
         items.add(uCheck(OtherItem.CRASHLYTICS, "Crashlytics", useGoogleCrashlytics, icon = R.drawable.msg_report, linkAlias = "crashlytics"))
         items.add(uCheck(OtherItem.ANALYTICS, "Analytics", useGoogleAnalytics, icon = R.drawable.msg_data, linkAlias = "analytics"))
