@@ -1725,7 +1725,7 @@ public class DatabaseMigrationHelper {
         return version;
     }
 
-    private static boolean hasColumn(SQLiteDatabase database, String table, String column) throws Exception {
+    static boolean hasColumn(SQLiteDatabase database, String table, String column) throws Exception {
         SQLiteCursor cursor = database.queryFinalized("PRAGMA table_info(" + table + ")");
         try {
             while (cursor.next()) {

@@ -2703,6 +2703,13 @@ public class MessagesStorage extends BaseController {
         return dialogs;
     }
 
+    // The pre-0.4 client used the same DB version but had no emoticon column.
+    // ALTER appends the column, so always bind by column name on both layouts.
+    private static final String FILTER_COLUMNS =
+            "id, ord, unread_count, flags, title, color, emoticon, entities, noanimate";
+    private static final String REPLACE_FILTER =
+            "REPLACE INTO dialog_filter (" + FILTER_COLUMNS + ") VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
     private void loadDialogFilters() {
         storageQueue.postRunnable(() -> {
             SQLiteCursor filtersCursor = null;
@@ -2716,7 +2723,12 @@ public class MessagesStorage extends BaseController {
 
                 usersToLoad.add(getUserConfig().getClientUserId());
 
-                filtersCursor = database.queryFinalized("SELECT id, ord, unread_count, flags, title, color, emoticon, entities, noanimate FROM dialog_filter WHERE 1");
+                if (!DatabaseMigrationHelper.hasColumn(database, "dialog_filter", "emoticon")) {
+                    // Older builds could mark the failed write as synced. Retry after reading local rows.
+                    getUserConfig().clearFilters();
+                    database.executeFast("ALTER TABLE dialog_filter ADD COLUMN emoticon TEXT").stepThis().dispose();
+                }
+                filtersCursor = database.queryFinalized("SELECT " + FILTER_COLUMNS + " FROM dialog_filter");
 
                 boolean updateCounters = false;
                 boolean hasDefaultFilter = false;
@@ -2805,7 +2817,7 @@ public class MessagesStorage extends BaseController {
                     dialogFiltersMap.put(filter.id, filter);
                     filtersById.put(filter.id, filter);
 
-                    state = database.executeFast("REPLACE INTO dialog_filter VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                    state = database.executeFast(REPLACE_FILTER);
                     state.bindInteger(1, filter.id);
                     state.bindInteger(2, filter.order);
                     state.bindInteger(3, filter.unreadCount);
@@ -2860,6 +2872,7 @@ public class MessagesStorage extends BaseController {
                 getMessagesController().processLoadedDialogFilters(new ArrayList<>(dialogFilters), dialogs, null, users, chats, encryptedChats, 0, null);
             } catch (Exception e) {
                 checkSQLException(e);
+                AndroidUtilities.runOnUIThread(() -> getMessagesController().loadRemoteFilters(true));
             } finally {
                 if (filtersCursor != null) {
                     filtersCursor.dispose();
@@ -3326,7 +3339,7 @@ public class MessagesStorage extends BaseController {
                 dialogFiltersMap.put(filter.id, filter);
             }
 
-            state = database.executeFast("REPLACE INTO dialog_filter VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            state = database.executeFast(REPLACE_FILTER);
             state.bindInteger(1, filter.id);
             state.bindInteger(2, filter.order);
             state.bindInteger(3, filter.unreadCount);
