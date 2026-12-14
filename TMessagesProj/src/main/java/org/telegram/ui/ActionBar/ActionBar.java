@@ -79,7 +79,6 @@ import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.SectionsScrollView;
 import org.telegram.ui.Components.SizeNotifierFrameLayout;
-import org.telegram.ui.Components.SnowflakesEffect;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
@@ -137,7 +136,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private View[] actionModeHidingViews;
 
     private boolean supportsHolidayImage;
-    private SnowflakesEffect snowflakesEffect;
     private FireworksEffect fireworksEffect;
     private Paint.FontMetricsInt fontMetricsInt;
     private boolean fireworks;
@@ -649,14 +647,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             Drawable drawable = Theme.getCurrentHolidayDrawable();
             if (drawable != null && drawable.getBounds().contains((int) ev.getX(), (int) ev.getY())) {
                 fireworks ^= true;
-                if (!fireworks || snowflakesEffect == null) {
-                    fireworksEffect = null;
-                    snowflakesEffect = new SnowflakesEffect(0);
-                    snowflakesEffect.occupyStatusBar = this.occupyStatusBar;
-                } else {
-                    snowflakesEffect = null;
-                    fireworksEffect = new FireworksEffect();
-                }
+                fireworksEffect = fireworks ? new FireworksEffect() : null;
                 titleTextView[0].invalidate();
                 invalidate();
             }
@@ -3130,32 +3121,26 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
 
+        if (!fireworks && !isSearchFieldVisible && !actionModeVisible && !titleOverlayShown
+                && (ExteraConfig.getYiliSnow() || ExteraConfig.getYiliLights())) {
+            if (winterHeader == null) winterHeader = new com.yiligram.ui.WinterHeader();
+            winterHeader.draw(this, canvas, getHeight() - extraHeight, getCurrentActionBarHeight());
+        }
         super.dispatchDraw(canvas);
     }
 
+    private com.yiligram.ui.WinterHeader winterHeader;
+
     public boolean drawHolidayEffect(Canvas canvas) {
+        // Use the shared snow layer instead of running a second particle system.
+        if (!fireworks) return false;
         if (parentFragment != null && parentFragment.getParentLayout() != null && parentFragment.getParentLayout().isActionBarInCrossfade()) {
             return false;
         }
         if (!supportsHolidayImage || titleOverlayShown || LocaleController.isRTL || !Theme.canStartHolidayAnimation()) {
             return false;
         }
-        if (!fireworks && snowflakesEffect == null) {
-            fireworksEffect = null;
-            snowflakesEffect = new SnowflakesEffect(0);
-            snowflakesEffect.occupyStatusBar = this.occupyStatusBar;
-        } else if (fireworks && snowflakesEffect != null) {
-            snowflakesEffect = null;
-            fireworksEffect = new FireworksEffect();
-        }
-
-        if (snowflakesEffect != null) {
-            if (!LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
-                return false;
-            }
-            snowflakesEffect.onDraw(this, canvas);
-            return true;
-        } else if (fireworksEffect != null) {
+        if (fireworksEffect != null) {
             fireworksEffect.onDraw(this, canvas);
             return true;
         }

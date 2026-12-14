@@ -1465,7 +1465,9 @@
     <string name="YiliUpdateCheck">Check for updates</string>
     <string name="YiliAbout">About</string>
     <string name="YiliTextAnimation">Typing animation</string>
-    <string name="YiliNotes">Letters glide into view and scatter into particles when deleted. You can turn typing animation off in Appearance.</string>
+    <string name="YiliSnow">Winter snow</string>
+    <string name="YiliLights">Festive lights</string>
+    <string name="YiliNotes">Typing animation now works in search, captions and profile fields. Enjoy festive lights, snow and new YiliGram cat icons. Customize the effects in Appearance.</string>
     <string name="YiliInstall">Install</string>
     <string name="YiliDownload">Download update</string>
     <string name="YiliNews">What’s new</string>

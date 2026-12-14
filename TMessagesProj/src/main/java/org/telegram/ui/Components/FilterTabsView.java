@@ -89,6 +89,19 @@ public class FilterTabsView extends FrameLayout {
         return positionToStableId.get(selectedType, -1);
     }
 
+    /** Returns the filter index, which can differ from its position when All Chats is hidden. */
+    public int restoreFolderSelection(int folderId) {
+        if (!selectTabWithStableId(folderId) || isLocked(getCurrentTabId())) {
+            for (int i = 0; i < tabs.size(); i++) {
+                if (!tabs.get(i).isLocked) {
+                    selectTabWithStableId(getStableId(i));
+                    break;
+                }
+            }
+        }
+        return getCurrentTabId();
+    }
+
     public boolean selectTabWithStableId(int stableId) {
         for (int i = 0; i < tabs.size(); i++) {
             if (positionToStableId.get(i, -1) == stableId) {

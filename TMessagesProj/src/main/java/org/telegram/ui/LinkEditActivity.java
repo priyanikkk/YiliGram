@@ -276,7 +276,7 @@ public class LinkEditActivity extends BaseFragment {
         resetUses();
         linearLayout.addView(usesChooseView);
 
-        usesEditText = new EditText(context) {
+        usesEditText = new org.telegram.ui.Components.EditTextBoldCursor(context) {
             @Override
             public boolean onTouchEvent(MotionEvent event) {
                 if (event.getAction() == MotionEvent.ACTION_UP) {
@@ -482,7 +482,7 @@ public class LinkEditActivity extends BaseFragment {
             }
         }
 
-        nameEditText = new EditText(context) {
+        nameEditText = new org.telegram.ui.Components.EditTextBoldCursor(context) {
             @SuppressLint("ClickableViewAccessibility")
             @Override
             public boolean onTouchEvent(MotionEvent event) {

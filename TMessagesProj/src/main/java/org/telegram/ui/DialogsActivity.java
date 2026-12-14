@@ -3214,6 +3214,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void clearViews() {
+        rememberFolderBeforeRebuild();
         if (rightSlidingDialogContainer != null) {
             rightSlidingDialogContainer.onDestroy();
         }
@@ -3375,6 +3376,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         searchWas = false;
         wasDrawn = false;
         pacmanAnimation = null;
+        rememberFolderBeforeRebuild();
         filterTabsView = null;
         selectedDialogs.clear();
 
@@ -7074,6 +7076,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         updateFloatingButtonVisibility(animated);
     }
 
+    // A folder's server ID survives controller reloads. Neither its tab index nor
+    // DialogFilter.localId survives both a reorder and a new set of filter objects.
+    private int folderBeforeViewRebuild = -1;
+
+    private void rememberFolderBeforeRebuild() {
+        if (filterTabsView != null && !filterTabsView.isEmpty()) {
+            folderBeforeViewRebuild = filterTabsView.getCurrentTabStableId();
+        }
+    }
+
     private boolean areFilterTabsSame(ArrayList<MessagesController.DialogFilter> filters) {
         if (filterTabsView == null || filterTabsView.isEmpty()) {
             return false;
@@ -7087,11 +7099,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (tabIndex >= filterTabsView.getTabsCount()) {
                 return false;
             }
-            if (filterTabsView.getStableId(tabIndex) != (filter.isDefault() ? 0 : filter.localId)) {
+            if (filterTabsView.getStableId(tabIndex) != filter.id) {
                 return false;
             }
             FilterTabsView.Tab tab = filterTabsView.getTab(tabIndex);
-            if (tab == null || tab.isDefault != filter.isDefault() || tab.isLocked != filter.locked) {
+            if (tab == null || tab.id != a || tab.isDefault != filter.isDefault() || tab.isLocked != filter.locked) {
                 return false;
             }
             boolean noanimate = !filter.isDefault() && filter.title_noanimate;
@@ -7157,47 +7169,36 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 canShowFilterTabsView = true;
                 boolean updateCurrentTab = filterTabsView.isEmpty();
                 updateFilterTabsVisibility(animated);
+                int slot = viewPages[0].dialogsType - DIALOGS_TYPE_FOLDER1;
+                if (slot == 0 || slot == 1) {
+                    int index = viewPages[0].selectedType;
+                    if (index >= 0 && index < filters.size() && filters.get(index).id == filterTabsView.getCurrentTabStableId()
+                            && getMessagesController().selectedDialogFilter[slot] != filters.get(index)) {
+                        getMessagesController().selectDialogFilter(filters.get(index), slot);
+                    }
+                }
                 if (!filterTabsView.isEmpty() && areFilterTabsSame(filters)) {
                     filterTabsView.checkTabsCounter();
                     return;
                 }
-                int id = filterTabsView.getCurrentTabId();
-                int stableId = filterTabsView.getCurrentTabStableId();
-                boolean selectWithStableId = false;
-                if (id != filterTabsView.getDefaultTabId() && id >= filters.size()) {
-                    filterTabsView.resetTabId();
-                    selectWithStableId = true;
-                }
+                final int previousFolder = filterTabsView.isEmpty()
+                        ? folderBeforeViewRebuild : filterTabsView.getCurrentTabStableId();
+                folderBeforeViewRebuild = -1;
                 filterTabsView.removeTabs();
                 for (int a = 0, N = filters.size(); a < N; a++) {
                     final MessagesController.DialogFilter filter = filters.get(a);
                     if (filter.isDefault()) {
                         if (!ExteraConfig.getHideAllChats()) filterTabsView.addTab(a, 0, LocaleController.getString(R.string.FilterAllChats), "\uD83D\uDCAC", null, false, true, filter.locked);
                     } else {
-                        filterTabsView.addTab(a, filter.localId, filter.name, filter.emoticon == null ? "\uD83D\uDCC1" : filter.emoticon, filter.entities, filter.title_noanimate, false, filter.locked);
+                        filterTabsView.addTab(a, filter.id, filter.name, filter.emoticon == null ? "\uD83D\uDCC1" : filter.emoticon, filter.entities, filter.title_noanimate, false, filter.locked);
                     }
                 }
-                if (ExteraConfig.getHideAllChats() && stableId <= 0) {
-                    id = filterTabsView.getFirstTabId();
-                    updateCurrentTab = true;
-                    viewPages[0].selectedType = id;
-                    filterTabsView.selectTabWithStableId(filterTabsView.getStableId(0));
-                } else if (stableId >= 0) {
-                    if (selectWithStableId) {
-                        if (!filterTabsView.selectTabWithStableId(stableId)) {
-                            while (id >= 0 && !filterTabsView.selectTabWithStableId(filterTabsView.getStableId(id))) {
-                                id--;
-                            }
-                            if (id < 0) {
-                                id = 0;
-                            }
-                        }
-                    }
-                    if (filterTabsView.getStableId(viewPages[0].selectedType) != stableId) {
-                        updateCurrentTab = true;
-                        viewPages[0].selectedType = id;
-                    }
-                }
+                // removeTabs resets the selection. Restore it before finishAddingTabs
+                // notifies the title delegate, even if the folder count stayed the same.
+                int selected = filterTabsView.restoreFolderSelection(previousFolder);
+                updateCurrentTab |= viewPages[0].selectedType != selected
+                        || filterTabsView.getCurrentTabStableId() != previousFolder;
+                viewPages[0].selectedType = selected;
                 for (ViewPage viewPage : viewPages) {
                     if (viewPage.selectedType >= filters.size()) {
                         viewPage.selectedType = filters.size() - 1;
@@ -7208,9 +7209,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 if (updateCurrentTab) {
                     switchToCurrentSelectedMode(false);
                 }
-                if (filterTabsView.isLocked(filterTabsView.getCurrentTabId()) || isFirstLoading) {
-                    if (isFirstLoading) isFirstLoading = false;
-                    filterTabsView.selectFirstTab();
+                if (isFirstLoading) {
+                    isFirstLoading = false;
+                    if (previousFolder < 0 && !filterTabsView.getTab(0).isLocked) {
+                        filterTabsView.selectFirstTab();
+                    }
                 }
             }
         } else {
@@ -7353,7 +7356,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 ArrayList<MessagesController.DialogFilter> dialogFilters = getMessagesController().getDialogFilters();
                 for (int i = 0; i < dialogFilters.size(); i++) {
                     MessagesController.DialogFilter dialogFilter = dialogFilters.get(i);
-                    if (dialogFilter.localId == stableId) {
+                    if (dialogFilter.id == stableId) {
                         viewPages[0].selectedType = i;
                         getMessagesController().selectDialogFilter(dialogFilter, dialogsType == DIALOGS_TYPE_FOLDER1 ? 0 : 1);
                         break;

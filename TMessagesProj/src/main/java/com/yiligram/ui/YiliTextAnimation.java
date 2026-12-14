@@ -9,6 +9,7 @@ import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.Layout;
+import android.text.InputType;
 import android.text.Spannable;
 import android.text.Spanned;
 import android.text.TextPaint;
@@ -28,7 +29,7 @@ import java.util.ArrayList;
 import java.util.Random;
 
 /**
- * Built-in typing animation for the message field.
+ * Shared typing animation for plain text fields.
  *
  * <ul>
  * <li>Typed characters come out of a blur, rise from below and grow with a slight overshoot; several
@@ -42,6 +43,15 @@ import java.util.Random;
  * entities, formatting) and big pastes are left alone.
  */
 public final class YiliTextAnimation implements TextWatcher {
+
+    // Complex shaping needs the platform layout to draw the complete cluster.
+    private static boolean skip(char ch) {
+        return Character.isSurrogate(ch) || Character.isISOControl(ch)
+                || Character.getType(ch) == Character.NON_SPACING_MARK
+                || Character.getType(ch) == Character.FORMAT
+                || Character.getDirectionality(ch) == Character.DIRECTIONALITY_RIGHT_TO_LEFT
+                || Character.getDirectionality(ch) == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC;
+    }
 
     private static final long APPEAR = 420;
     private static final long STAGGER = 35;
@@ -70,6 +80,7 @@ public final class YiliTextAnimation implements TextWatcher {
             @Override public void onViewDetachedFromWindow(android.view.View v) {
                 a.particles.ghosts.clear();
                 Editable text = editText.getText();
+                if (text == null) return;
                 for (TypingSpan span : text.getSpans(0, text.length(), TypingSpan.class)) {
                     text.removeSpan(span);
                 }
@@ -79,6 +90,17 @@ public final class YiliTextAnimation implements TextWatcher {
     }
 
     private java.util.function.BooleanSupplier editing;
+
+    public static boolean isPlainInput(EditText v) {
+        int type = v.getInputType();
+        if ((type & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT
+                || v instanceof org.telegram.ui.CodeNumberField
+                || v.getTransformationMethod() instanceof android.text.method.PasswordTransformationMethod) return false;
+        int variation = type & InputType.TYPE_MASK_VARIATION;
+        return variation != InputType.TYPE_TEXT_VARIATION_PASSWORD
+                && variation != InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                && variation != InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD;
+    }
 
     private boolean canAnimate() {
         EditText v = view.get();
@@ -123,6 +145,11 @@ public final class YiliTextAnimation implements TextWatcher {
         }
         EditText v = view.get();
         if (v == null || v.getLayout() == null) return;
+        if (s instanceof Spanned) {
+            for (android.text.style.CharacterStyle style : ((Spanned) s).getSpans(removedFrom, removedTo, android.text.style.CharacterStyle.class)) {
+                if (!(style instanceof TypingSpan || style instanceof android.text.style.SuggestionSpan)) return;
+            }
+        }
         particles.capture(v, s, removedFrom, removedTo);
     }
 
@@ -160,7 +187,9 @@ public final class YiliTextAnimation implements TextWatcher {
             return;
         }
         Spannable sp = (Spannable) s;
-        for (Object o : sp.getSpans(from, to, Object.class)) {
+        // Single-line fields install a TransformationMethod span across the whole text.
+        // Only visual spans (emoji, links, formatting) can conflict with the overlay.
+        for (android.text.style.CharacterStyle o : sp.getSpans(from, to, android.text.style.CharacterStyle.class)) {
             if (!(o instanceof android.text.style.SuggestionSpan) && (sp.getSpanFlags(o) & Spanned.SPAN_COMPOSING) == 0
                     && !(o instanceof android.text.NoCopySpan) && !(o instanceof TypingSpan)) {
                 return; // emoji or entity spans
@@ -170,7 +199,7 @@ public final class YiliTextAnimation implements TextWatcher {
         int n = 0;
         for (int i = from; i < to; i++) {
             char c = s.charAt(i);
-            if (Character.isSurrogate(c) || c == '\n') {
+            if (skip(c)) {
                 return;
             }
         }
@@ -232,7 +261,7 @@ public final class YiliTextAnimation implements TextWatcher {
             int offY = v.getTotalPaddingTop() - v.getScrollY();
             for (int i = from; i < to; i++) {
                 char c = s.charAt(i);
-                if (Character.isWhitespace(c) || Character.isSurrogate(c)) continue;
+                if (Character.isWhitespace(c) || skip(c)) continue;
                 int line = layout.getLineForOffset(i);
                 Ghost g = new Ghost();
                 g.ch = String.valueOf(c);
@@ -321,6 +350,10 @@ public final class YiliTextAnimation implements TextWatcher {
         public void draw(@NonNull Canvas canvas) {
             EditText v = view.get();
             if (v == null) return;
+            if (!isPlainInput(v)) {
+                ghosts.clear();
+                return;
+            }
             if (getBounds().width() != v.getWidth() || getBounds().height() != v.getHeight()) {
                 setBounds(0, 0, v.getWidth(), v.getHeight());
             }

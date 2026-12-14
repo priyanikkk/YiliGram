@@ -289,6 +289,12 @@ var tabletMode by IntegerPref(0)
 var tabletLeftFraction by FloatPref(0.35f)
 var useSystemFonts by BooleanPref(true)
 var yiliTextAnimation by BooleanPref(true)
+private val festiveSeason = java.util.Calendar.getInstance().run {
+    get(java.util.Calendar.MONTH) == java.util.Calendar.DECEMBER ||
+        (get(java.util.Calendar.MONTH) == java.util.Calendar.JANUARY && get(java.util.Calendar.DAY_OF_MONTH) <= 14)
+}
+var yiliSnow by BooleanPref(festiveSeason)
+var yiliLights by BooleanPref(festiveSeason)
 var gooeyAvatarAnimation by BooleanPref(true)
 var customThemes by BooleanPref(true)
 var predictiveBackIntensity by FloatPref(1.0f)

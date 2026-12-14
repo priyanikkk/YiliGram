@@ -6158,39 +6158,9 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
 
         messageEditText = new ChatActivityEditTextCaption(getContext(), resourcesProvider) {
-            // YILI: smooth cursor - it glides to its new place instead of jumping (with the text animation on)
-            private float yiliCursorLeft = Float.NaN;
-            private int yiliCursorTop;
-            private long yiliCursorFrame;
-
             @Override
-            protected void drawCursor(Canvas canvas, android.graphics.drawable.GradientDrawable drawable) {
-                if (!com.yiligram.ui.YiliTextAnimation.enabled()) {
-                    yiliCursorLeft = Float.NaN;
-                    drawable.draw(canvas);
-                    return;
-                }
-                Rect b = drawable.getBounds();
-                long now = SystemClock.uptimeMillis();
-                if (Float.isNaN(yiliCursorLeft) || yiliCursorTop != b.top || Math.abs(b.left - yiliCursorLeft) > dp(160)
-                        || now - yiliCursorFrame > 600) {
-                    yiliCursorLeft = b.left; // new line, long jump or first draw after a pause: no glide
-                } else {
-                    float dt = Math.min(40, Math.max(1, now - yiliCursorFrame));
-                    yiliCursorLeft += (b.left - yiliCursorLeft) * (1f - (float) Math.exp(-dt / 70f));
-                    if (Math.abs(b.left - yiliCursorLeft) < 0.5f) {
-                        yiliCursorLeft = b.left;
-                    }
-                }
-                yiliCursorTop = b.top;
-                yiliCursorFrame = now;
-                canvas.save();
-                canvas.translate(yiliCursorLeft - b.left, 0);
-                drawable.draw(canvas);
-                canvas.restore();
-                if (yiliCursorLeft != b.left) {
-                    postInvalidateOnAnimation();
-                }
+            protected boolean allowTypingAnimation() {
+                return !ignoreTextChange && !isPaste && super.allowTypingAnimation();
             }
 
 
@@ -6649,7 +6619,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
         });
         messageEditText.addTextChangedListener(new EditTextSuggestionsFix());
-        com.yiligram.ui.YiliTextAnimation.attach(messageEditText, () -> !ignoreTextChange && !isPaste);
         messageEditText.setEnabled(messageEditTextEnabled);
         if (messageEditTextWatchers != null) {
             for (TextWatcher textWatcher : messageEditTextWatchers) {

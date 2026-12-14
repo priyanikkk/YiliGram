@@ -95,7 +95,9 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         NEW_FAB_STYLE,
         NEW_PROFILE_ACTIONS_STYLE,
         NEW_PLAYER_STYLE,
-        YILI_TEXT_ANIMATION;
+        YILI_TEXT_ANIMATION,
+        YILI_SNOW,
+        YILI_LIGHTS;
 
         val id: Int = ordinal + 1
     }
@@ -220,6 +222,8 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         items.add(uCheck(AppearanceItem.USE_SYSTEM_EMOJI, getString(R.string.UseSystemEmoji), SharedConfig.useSystemEmoji, linkAlias = "useSystemEmoji"))
         md3Styles.fill(items)
         items.add(uCheck(AppearanceItem.YILI_TEXT_ANIMATION, getString(R.string.YiliTextAnimation), yiliTextAnimation, linkAlias = "yiliTextAnimation"))
+        items.add(uCheck(AppearanceItem.YILI_SNOW, getString(R.string.YiliSnow), yiliSnow, linkAlias = "yiliSnow"))
+        items.add(uCheck(AppearanceItem.YILI_LIGHTS, getString(R.string.YiliLights), yiliLights, linkAlias = "yiliLights"))
         items.add(uCheck(AppearanceItem.GOOEY_AVATAR_ANIMATION, getString(R.string.GooeyAvatarAnimation), gooeyAvatarAnimation, linkAlias = "gooeyAvatarAnimation"))
         items.add(uCheck(AppearanceItem.CUSTOM_THEMES, getString(R.string.CustomChatThemes), customThemes, linkAlias = "customThemes"))
         items.add(UItem.asShadow(getString(R.string.CustomChatThemesInfo)))
@@ -316,6 +320,8 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
             AppearanceItem.NEW_CHAT_HEADER_STYLE, AppearanceItem.NEW_NAVIGATION_BAR_STYLE, AppearanceItem.NEW_FAB_STYLE,
             AppearanceItem.NEW_PROFILE_ACTIONS_STYLE, AppearanceItem.NEW_PLAYER_STYLE -> md3Styles.onClick(item)
             AppearanceItem.YILI_TEXT_ANIMATION -> toggleBooleanSettingAndRefresh(item) { yiliTextAnimation = it }
+            AppearanceItem.YILI_SNOW -> toggleBooleanSettingAndRefresh(item) { yiliSnow = it }
+            AppearanceItem.YILI_LIGHTS -> toggleBooleanSettingAndRefresh(item) { yiliLights = it }
             AppearanceItem.GOOEY_AVATAR_ANIMATION -> toggleBooleanSettingAndRefresh(item) { gooeyAvatarAnimation = it }
             AppearanceItem.CUSTOM_THEMES -> toggleBooleanSettingAndRefresh(item) { customThemes = it }
             AppearanceItem.FORCE_SNOW -> {
