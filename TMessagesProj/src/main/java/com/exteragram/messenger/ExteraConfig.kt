@@ -288,6 +288,7 @@ var playerMode by IntegerPref(0)
 var tabletMode by IntegerPref(0)
 var tabletLeftFraction by FloatPref(0.35f)
 var useSystemFonts by BooleanPref(true)
+var yiliTextAnimation by BooleanPref(true)
 var gooeyAvatarAnimation by BooleanPref(true)
 var customThemes by BooleanPref(true)
 var predictiveBackIntensity by FloatPref(1.0f)
@@ -501,6 +502,11 @@ private fun migrateTabCounterMode() {
 fun loadConfig() {
     synchronized(sync) {
         if (configLoaded) return
+
+        if (!preferences.contains("yiliTextAnimation")) {
+            val old = ApplicationLoader.applicationContext.getSharedPreferences("yiliconfig", Activity.MODE_PRIVATE)
+            yiliTextAnimation = old.getBoolean("input.textAnimation", true) && old.getBoolean("motion.enabled", true)
+        }
 
         setMode(preferences.getInt("bottomNavigationBarMode", SHOW))
 

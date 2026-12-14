@@ -1464,7 +1464,8 @@
     <string name="YiliBase">Based on</string>
     <string name="YiliUpdateCheck">Check for updates</string>
     <string name="YiliAbout">About</string>
-    <string name="YiliNotes">Fixed Elyx startup when its settings integration is unavailable. The app now retries with the bundled Python SDK if startup fails.</string>
+    <string name="YiliTextAnimation">Typing animation</string>
+    <string name="YiliNotes">Letters glide into view and scatter into particles when deleted. You can turn typing animation off in Appearance.</string>
     <string name="YiliInstall">Install</string>
     <string name="YiliDownload">Download update</string>
     <string name="YiliNews">What’s new</string>
