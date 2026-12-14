@@ -1417,7 +1417,7 @@
     <string name="YiliBase">На основе</string>
     <string name="YiliUpdateCheck">Проверить обновления</string>
     <string name="YiliAbout">О приложении</string>
-    <string name="YiliNotes">Исправили ошибку проверки версии при запуске Python-плагинов. Попробуйте снова включить плагин.</string>
+    <string name="YiliNotes">Исправили запуск Elyx при недоступности его меню настроек. Если Python SDK не запускается, приложение повторяет попытку со встроенной версией.</string>
     <string name="YiliInstall">Установить</string>
     <string name="YiliDownload">Скачать обновление</string>
     <string name="YiliNews">Что нового</string>

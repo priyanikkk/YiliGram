@@ -13,7 +13,6 @@ from __future__ import annotations
 import importlib.abc
 import importlib.util
 import os
-import random
 import shutil
 import sys
 import traceback
@@ -32,7 +31,6 @@ from com.exteragram.messenger.plugins.pip import PipController
 from com.exteragram.messenger.plugins.ui import PluginSettingsActivity, PluginsActivity
 from com.exteragram.messenger.plugins.ui.components import InstallPluginBottomSheet, PluginCellDelegate, \
     PluginFileViewer, PluginRequirementsView
-from de.robv.android.xposed import XposedBridge
 from org.mvel2 import MVEL
 
 import base_plugin
@@ -52,7 +50,6 @@ from org.telegram.messenger import AndroidUtilities, LocaleController, MessageOb
 from org.telegram.tgnet import TLObject, TLRPC
 from org.telegram.ui import LaunchActivity
 from org.telegram.ui.ActionBar import BaseFragment
-from org.telegram.ui.Components import UItem
 
 warnings.filterwarnings("ignore", category=SyntaxWarning)
 
@@ -94,7 +91,6 @@ class ElyxEngine(Base):
         self.pending_installs: Dict[str, ElyxPlugin] = {}
 
         self.temp_file_names = []
-        self._h = None
 
     @property
     def plugins_dir(self):
@@ -350,69 +346,10 @@ class ElyxEngine(Base):
         global _debug_logs
         _debug_logs = plugin_settings.get_setting(ELYX_ID, "debug_logs", False)
 
-        self.__ih()
-
         self._generation += 1
         self.inited = True
         self.loadPlugins(callback)
         self.checkDevServer()
-
-    def __ih(self):
-        ############### HOOKS ###############
-        try:
-            old_hooks = self._h
-            if old_hooks and isinstance(old_hooks, list):
-                for hook in old_hooks:
-                    hook.unhook()
-                self._h = None
-        except:
-            pass
-
-        from com.exteragram.messenger.plugins.xposed import PyMethodHook
-        from com.exteragram.messenger.plugins.ui import PluginsInfoActivity
-        from org.telegram.ui.Components import UniversalAdapter
-        from java.lang import Integer, Float
-
-        class SettingItemsHook:
-            def __init__(self, t):
-                self.t = t
-                self.btns = {}
-
-            def after_hooked_method(self, param):
-                if self.t == 1:
-                    items = param.args[0]
-                    self.btns = ElyxEngine.instance._fill_settings(items, items.size() - 4,
-                                                      PluginsInfoActivity.PreferenceItem.getEntries().size())
-                else:
-                    item, view, pos, x, y = param.args
-                    if item.id in self.btns:
-                        ElyxEngine.instance._on_click_setting(self.btns[item.id], item, view)
-
-        self._h = [
-            XposedBridge.hookMethod(
-                PluginsInfoActivity.getClass().getDeclaredMethod("fillItems", ArrayList.getClass(),
-                                                                 UniversalAdapter.getClass()),
-                PyMethodHook("<plugins-sdk-elyx>", SettingItemsHook(1))
-            ),
-            XposedBridge.hookMethod(
-                PluginsInfoActivity.getClass().getDeclaredMethod("onClick", UItem.getClass(), View.getClass(),
-                                                                 Integer.TYPE, Float.TYPE, Float.TYPE),
-                PyMethodHook("<plugins-sdk-elyx>", SettingItemsHook(2))
-            ),
-        ]
-        ############### HOOKS ###############
-
-    def __unh(self):
-        ############### HOOKS ###############
-        old_hooks = self._h
-        if old_hooks and isinstance(old_hooks, list):
-            self._h = None
-            for hook in old_hooks:
-                try:
-                    hook.unhook()
-                except BaseException:
-                    logcat(traceback.format_exc())
-        ############### HOOKS ###############
 
     @staticmethod
     def run_callback(callback, *args, on_ui_thread=False, on_queue=False, **kwargs):
@@ -446,7 +383,7 @@ class ElyxEngine(Base):
     @joverride(arg_types=[JavaRunnable])
     @safe_func
     def shutdown(self, callback):
-        if not self.inited and not self.plugins_instances and not self._h:
+        if not self.inited and not self.plugins_instances:
             self.run_callback(callback)
             return
 
@@ -456,12 +393,9 @@ class ElyxEngine(Base):
             self.unloadPlugins()
         finally:
             try:
-                self.__unh()
+                self.clear_py_cache()
             finally:
-                try:
-                    self.clear_py_cache()
-                finally:
-                    self.run_callback(callback)
+                self.run_callback(callback)
 
     @staticmethod
     def notify_plugins_changed():
@@ -1103,32 +1037,6 @@ fragment.startActivityForResult(android.content.Intent.createChooser(shareIntent
     @safe_func
     def open_plugin_setting_by_id(self, plugin_id, link_alias, fragment):
         self.python_engine.openPluginSetting(plugin_id, link_alias, fragment)
-
-    def _fill_settings(self, items, start_index, start_item_id):
-        index = start_index
-        iid = start_item_id
-        def add(item, without_id: bool = False):
-            nonlocal index, iid
-            if not without_id:
-                item_id = iid
-                item.id = item_id
-                iid += 1
-            else:
-                item_id = 0
-
-            items.add(index, item)
-            index += 1
-            return item_id if not without_id else random.randint(600, 1000)
-
-        from org.telegram.messenger import R
-        return {
-            add(UItem.asHeader("Elyx"), True): None,
-            add(UItem.asButton(0, R.drawable.msg_download, "Install from file")): "install_from_file",
-        }
-
-    def _on_click_setting(self, name, item, view):
-        if name == "install_from_file":
-            ...
 
     def __load_plugins(self, callback: Runnable):
         ...

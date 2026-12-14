@@ -284,7 +284,7 @@ class PythonPluginsEngine : PluginsController.PluginsEngine {
         }
     }
 
-    private fun initSdk(): Boolean {
+    private fun initSdk(restoreBundled: Boolean = false): Boolean {
         sdkInitialized = false
         val currentPython = python ?: return false
 
@@ -300,7 +300,7 @@ class PythonPluginsEngine : PluginsController.PluginsEngine {
         val sdkFileUpdate = Updater.getPythonSdkUpdateFile()
         val currentSdkFile = Updater.getPythonCurrentSdkFile()
 
-        var shouldRestoreFromApk = restoreRequestFile.exists() || pluginsSafeMode
+        var shouldRestoreFromApk = restoreBundled || restoreRequestFile.exists() || pluginsSafeMode
         if (shouldRestoreFromApk) {
             SimpliFiles.directory(sdkDir).clean()
             deleteFileIfExists(restoreRequestFile)
@@ -405,6 +405,7 @@ class PythonPluginsEngine : PluginsController.PluginsEngine {
             try {
                 requireBasePluginClass()
             } catch (e: Exception) {
+                sdkInitialized = false
                 FileLog.e("Failed to load BasePlugin class", e)
             }
         }
@@ -475,7 +476,19 @@ class PythonPluginsEngine : PluginsController.PluginsEngine {
             return
         }
         try {
-            if (!initSdk()) {
+            // Recover only before loading plugins. Never clear plugin files or preferences.
+            val ready = try {
+                initSdk()
+            } catch (failure: Exception) {
+                FileLog.e("Failed to read Python SDK", failure)
+                false
+            }
+            if (!ready && !pluginsSafeMode) {
+                FileLog.e("Python SDK startup failed. Retrying once with the bundled SDK.")
+                stopAndUnloadSdk()
+                initSdk(restoreBundled = true)
+            }
+            if (!sdkInitialized) {
                 setSdkState(SdkState.START_FAILED)
                 callback.run()
                 return
