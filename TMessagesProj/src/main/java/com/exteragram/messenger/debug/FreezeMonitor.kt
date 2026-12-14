@@ -25,7 +25,6 @@ import android.util.SparseArray
 import androidx.core.util.size
 import com.exteragram.messenger.plugins.PluginsController
 import org.telegram.messenger.AndroidUtilities
-import org.telegram.messenger.BuildVars
 import org.telegram.messenger.DispatchQueue
 import org.telegram.messenger.FileLog
 import org.telegram.messenger.NotificationCenter
@@ -157,7 +156,7 @@ object FreezeMonitor {
 
     private fun copyReport(): File {
         synchronized(reportLock) {
-            val copy = File(reportsDir, "freeze_${BuildVars.BUILD_VERSION_STRING}_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt")
+            val copy = File(reportsDir, "freeze_${org.telegram.messenger.BuildConfig.VERSION_NAME}_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt")
             reportsDir.listFiles()?.forEach { if (it.name != REPORT_NAME) it.delete() }
             reportFile.copyTo(copy, true)
             return copy
@@ -199,7 +198,7 @@ object FreezeMonitor {
     private fun percent(count: Int, total: Int): String = (count * 100 / total).toString().padStart(4)
 
     private fun appLine(): String =
-        "app ${BuildVars.BUILD_VERSION_STRING} (${BuildVars.BUILD_VERSION}), ${Build.MANUFACTURER} ${Build.MODEL}, " +
+        "app ${org.telegram.messenger.BuildConfig.VERSION_NAME} (${org.telegram.messenger.BuildConfig.VERSION_CODE}), ${Build.MANUFACTURER} ${Build.MODEL}, " +
             "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
 
     private fun heapLine(): String {

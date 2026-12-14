@@ -19,7 +19,6 @@ import android.os.Debug
 import android.os.SystemClock
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
-import org.telegram.messenger.BuildVars
 import org.telegram.messenger.DispatchQueue
 import org.telegram.messenger.FileLog
 import org.telegram.messenger.R
@@ -184,7 +183,7 @@ object HeapMonitor {
 
     private fun dumpHeap(onProgress: (Int) -> Unit): File {
         dumpsDir.mkdirs()
-        val name = "heap_${BuildVars.BUILD_VERSION_STRING}_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}"
+        val name = "heap_${org.telegram.messenger.BuildConfig.VERSION_NAME}_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}"
         val hprof = File(dumpsDir, "$name.hprof")
         val part = File(dumpsDir, "$name.zip.part")
         val zip = File(dumpsDir, "$name.zip")

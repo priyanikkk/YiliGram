@@ -39,7 +39,6 @@ import com.exteragram.messenger.utils.ui.MonetUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
-import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
@@ -100,7 +99,7 @@ public class HeaderSettingsCell extends LinearLayout implements CustomPreference
         } catch (PackageManager.NameNotFoundException e) {
             throw new RuntimeException(e);
         }
-        var sb = new StringBuilder(BuildVars.BUILD_VERSION_STRING);
+        var sb = new StringBuilder(org.telegram.messenger.BuildConfig.VERSION_NAME);
         if (info != null) {
             sb.append(" (").append(PackageInfoCompat.getLongVersionCode(info)).append(")");
         }

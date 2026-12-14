@@ -560,7 +560,7 @@ public class SharedConfig {
                         updateVersion = buildVersion();
                     }
                     if (updateVersionString == null) {
-                        updateVersionString = BuildVars.BUILD_VERSION_STRING;
+                        updateVersionString = BuildConfig.VERSION_NAME;
                     }
                     if (pendingAppUpdateBuildVersion != updateVersion || pendingAppUpdate.version == null || updateVersionString.compareTo(pendingAppUpdate.version) >= 0 || BuildVars.DEBUG_PRIVATE_VERSION) {
                         pendingAppUpdate = null;
@@ -786,7 +786,7 @@ public class SharedConfig {
             versionCode = buildVersion();
         }
         if (updateVersionString == null) {
-            updateVersionString = BuildVars.BUILD_VERSION_STRING;
+            updateVersionString = BuildConfig.VERSION_NAME;
         }
         if (update.version == null || versionBiggerOrEqual(updateVersionString, update.version)) {
             return false;

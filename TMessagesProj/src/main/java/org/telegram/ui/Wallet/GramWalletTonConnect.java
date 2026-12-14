@@ -37,7 +37,6 @@ import org.json.JSONObject;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.ui.Wallet.GramWallet.SecretPhrase;
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.LocaleController;
@@ -532,7 +531,7 @@ public class GramWalletTonConnect {
             }
         }
         JSONObject device = new JSONObject().put("platform", "android").put("appName", "gramwallet")
-                .put("appVersion", BuildVars.BUILD_VERSION_STRING).put("maxProtocolVersion", 2)
+                .put("appVersion", org.telegram.messenger.BuildConfig.VERSION_NAME).put("maxProtocolVersion", 2)
                 .put("features", supportedFeatures());
         JSONObject event = new JSONObject().put("event", "connect").put("id", challenge.event_id)
                 .put("payload", new JSONObject().put("items", items).put("device", device));

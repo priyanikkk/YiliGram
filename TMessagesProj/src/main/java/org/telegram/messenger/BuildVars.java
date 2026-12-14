@@ -52,8 +52,10 @@ public class BuildVars {
     public static boolean SUPPORTS_FPNV = true;
 
     static {
-        BUILD_VERSION = BuildConfig.VERSION_CODE;
-        BUILD_VERSION_STRING = BuildConfig.VERSION_NAME;
+        // The plugin SDK reads these legacy fields as the host API level.
+        // Android updates and the YiliGram UI use BuildConfig.VERSION_CODE/NAME.
+        BUILD_VERSION = BuildConfig.EXTERA_ANALYZER_APP_VERSION_CODE * 10 + BuildConfig.VERSION_CODE % 10;
+        BUILD_VERSION_STRING = BuildConfig.BUILD_VERSION_STRING;
 
         // Obtain your own APP_ID at https://core.telegram.org/api/obtaining_api_id
         EXTERA_APP_ID = BuildConfig.APP_ID;

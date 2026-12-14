@@ -1417,7 +1417,7 @@
     <string name="YiliBase">На основе</string>
     <string name="YiliUpdateCheck">Проверить обновления</string>
     <string name="YiliAbout">О приложении</string>
-    <string name="YiliNotes">Исправили исчезновение папок чатов после обновления. Приложение снова читает сохранённые папки и синхронизирует их с аккаунтом.</string>
+    <string name="YiliNotes">Исправили ошибку проверки версии при запуске Python-плагинов. Попробуйте снова включить плагин.</string>
     <string name="YiliInstall">Установить</string>
     <string name="YiliDownload">Скачать обновление</string>
     <string name="YiliNews">Что нового</string>

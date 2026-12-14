@@ -985,9 +985,6 @@ class PythonPluginsEngine : PluginsController.PluginsEngine {
         } catch (e: PyException) {
             FileLog.e("Failed to unload plugin $pluginId", e)
         } finally {
-            runCatching {
-                PyObjectUtils.closeSafely(basePluginClass?.get("_cleanup")?.call(pluginId))
-            }.onFailure { FileLog.e("Failed to clean up SDK resources for $pluginId", it) }
             runCatching { getPluginsController().cleanupPlugin(pluginId) }
                 .onFailure { FileLog.e("Failed to clean up plugin $pluginId", it) }
             runCatching { pluginInstance?.close() }
@@ -1038,6 +1035,12 @@ class PythonPluginsEngine : PluginsController.PluginsEngine {
             return
         }
         sysModules.callAttr("pop", pluginId, null)
+    }
+
+    fun cleanupSdkResources(pluginId: String) {
+        runCatching {
+            PyObjectUtils.closeSafely(basePluginClass?.get("_cleanup")?.call(pluginId))
+        }.onFailure { FileLog.e("Failed to clean up SDK resources for $pluginId", it) }
     }
 
     override fun setPluginEnabled(
@@ -2697,7 +2700,7 @@ class PythonPluginsEngine : PluginsController.PluginsEngine {
             fun isAppVersionCodeCompatible(operator: String, targetVersion: String): Boolean {
                 return AppUtils.compareVersions(
                     operator,
-                    BuildConfig.EXTERA_ANALYZER_APP_VERSION_CODE * 10 + BuildConfig.VERSION_CODE % 10,
+                    org.telegram.messenger.BuildVars.BUILD_VERSION,
                     targetVersion.toInt()
                 )
             }

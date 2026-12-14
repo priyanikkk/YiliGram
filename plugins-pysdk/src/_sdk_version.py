@@ -133,6 +133,12 @@ def check_safemode():
 
 def setup_hooks():
     from org.telegram.messenger import BuildVars
+    # Current hosts perform SDK cleanup in PluginsController directly.
+    # Older hosts still need the lifecycle bridge below.
+    from com.exteragram.messenger.plugins import PythonPluginsEngine
+    if BuildVars.BUILD_VERSION >= 66999 and hasattr(PythonPluginsEngine, "cleanupSdkResources"):
+        SafeModeImporter._hooks = []
+        return
     unhooks = []
 
     try:
@@ -142,7 +148,6 @@ def setup_hooks():
         from com.exteragram.messenger.plugins.xposed import PyMethodHook
 
         if BuildVars.BUILD_VERSION < 66999:
-            from com.exteragram.messenger.plugins import PythonPluginsEngine
             from com.chaquo.python import PyObject
             from extera_utils.classes import Base, java_subclass, jmvelmethod
             from java.lang import Object

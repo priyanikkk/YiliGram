@@ -437,6 +437,9 @@ class PluginsController private constructor() : PluginsHooks {
     }
 
     fun cleanupPlugin(pluginId: String?) {
+        if (!pluginId.isNullOrEmpty()) {
+            (getEngines()[PluginsConstants.PYTHON] as? PythonPluginsEngine)?.cleanupSdkResources(pluginId)
+        }
         try {
             removeHooksByPluginId(pluginId)
         } finally {

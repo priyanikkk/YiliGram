@@ -101,6 +101,8 @@ android {
         minSdkVersion 24
         targetSdkVersion 36
         versionName = YILI_VERSION_NAME
+        // BuildVars is also used by the Python SDK for host API compatibility.
+        buildConfigField "int", "EXTERA_ANALYZER_APP_VERSION_CODE", APP_VERSION_CODE
 
         ksp {
             arg("room.schemaLocation", "$projectDir/schemas")
@@ -222,7 +224,6 @@ android {
             dimension "appType"
             proguardFiles 'proguard-rules-full.pro'
             buildConfigField "boolean", "EXTERA_HOOK_EMBEDDED", "true"
-            buildConfigField "int", "EXTERA_ANALYZER_APP_VERSION_CODE", APP_VERSION_CODE
             externalNativeBuild {
                 cmake {
                     arguments "-DANDROID_STL=c++_shared", "-DEXTERA_HOOK_EMBEDDED=ON"

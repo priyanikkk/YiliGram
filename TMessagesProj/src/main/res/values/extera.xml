@@ -1464,7 +1464,7 @@
     <string name="YiliBase">Based on</string>
     <string name="YiliUpdateCheck">Check for updates</string>
     <string name="YiliAbout">About</string>
-    <string name="YiliNotes">Fixed chat folders missing after an upgrade. Existing folders are read from local storage and refreshed from your account.</string>
+    <string name="YiliNotes">Fixed a version check that prevented Python plugins from starting. Try enabling your plugin again.</string>
     <string name="YiliInstall">Install</string>
     <string name="YiliDownload">Download update</string>
     <string name="YiliNews">What’s new</string>

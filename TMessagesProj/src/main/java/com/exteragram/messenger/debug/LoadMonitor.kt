@@ -392,8 +392,8 @@ object LoadMonitor {
             .put("trigger", trigger)
             .put("createdAt", System.currentTimeMillis())
             .put("app", JSONObject()
-                .put("version", BuildVars.BUILD_VERSION_STRING)
-                .put("code", BuildVars.BUILD_VERSION)
+                .put("version", org.telegram.messenger.BuildConfig.VERSION_NAME)
+                .put("code", org.telegram.messenger.BuildConfig.VERSION_CODE)
                 .put("debug", BuildVars.DEBUG_VERSION))
             .put("device", JSONObject()
                 .put("manufacturer", Build.MANUFACTURER)
@@ -417,7 +417,7 @@ object LoadMonitor {
 
     private fun writeReport(report: JSONObject, trigger: String): File {
         reportsDir.mkdirs()
-        val name = "load_${BuildVars.BUILD_VERSION_STRING}_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}_$trigger.json"
+        val name = "load_${org.telegram.messenger.BuildConfig.VERSION_NAME}_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}_$trigger.json"
         val file = File(reportsDir, name)
         file.writeText(report.toString(1))
         reportsDir.listFiles()
