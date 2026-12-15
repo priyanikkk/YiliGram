@@ -22,6 +22,13 @@ public class HttpGetTask extends AsyncTask<String, Void, String> {
         this.callback = callback;
     }
 
+    private int timeoutMillis;
+
+    public HttpGetTask withTimeout(int millis) {
+        timeoutMillis = millis;
+        return this;
+    }
+
     public HttpGetTask setHeader(String key, String value) {
         headers.put(key, value);
         return this;
@@ -37,6 +44,10 @@ public class HttpGetTask extends AsyncTask<String, Void, String> {
             for (Map.Entry<String, String> e : headers.entrySet()) {
                 if (e.getKey() == null || e.getValue() == null) continue;
                 urlConnection.setRequestProperty(e.getKey(), e.getValue());
+            }
+            if (timeoutMillis > 0) {
+                urlConnection.setConnectTimeout(timeoutMillis);
+                urlConnection.setReadTimeout(timeoutMillis);
             }
             urlConnection.setRequestMethod("GET");
             urlConnection.setDoInput(true);

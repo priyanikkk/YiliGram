@@ -1422,7 +1422,11 @@
     <string name="YiliLights">Новогодняя гирлянда</string>
     <string name="YiliNothing">Nothing OS</string>
     <string name="YiliNothingInfo">Монохромные панели, красные акценты, точечный шрифт и фон чатов. Выключите, чтобы вернуть свою тему.</string>
-    <string name="YiliNotes">Добавили стиль Nothing OS. Включите его в настройках YiliGram в разделе «Внешний вид».</string>
+    <string name="YiliBrowser">В браузере</string>
+    <string name="YiliVerify">Проверяем APK…</string>
+    <string name="YiliFailed">Не удалось скачать обновление. Повторите попытку или откройте ссылку в браузере.</string>
+    <string name="YiliReady">Обновление скачано и проверено.</string>
+    <string name="YiliNotes">Загрузка обновлений показывает объём в мегабайтах и продолжается после обрыва связи.</string>
     <string name="YiliInstall">Установить</string>
     <string name="YiliDownload">Скачать обновление</string>
     <string name="YiliNews">Что нового</string>

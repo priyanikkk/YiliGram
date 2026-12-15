@@ -10,17 +10,17 @@ import org.json.JSONObject;
 import org.telegram.messenger.*;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.AlertDialog;
-import org.telegram.ui.web.HttpGetFileTask;
 import org.telegram.ui.web.HttpGetTask;
 import java.io.File;
-import java.io.FileInputStream;
-import java.security.MessageDigest;
 import java.util.Locale;
 
 public final class YiliUpdates {
     private static final String REPO = "priyanikkk/YiliGram";
     private static final String URL = "https://api.github.com/repos/" + REPO + "/releases/latest";
-    private static boolean checking, downloading;
+    private static boolean checking;
+    private static volatile UpdateTransfer transfer;
+    private static final java.util.concurrent.ExecutorService worker =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> new Thread(r, "YiliUpdates"));
     private static long checked;
     private static String text(int id) { return LocaleController.getString(id); }
     private static boolean alive(Activity a) { return !a.isFinishing() && !a.isDestroyed(); }
@@ -43,7 +43,7 @@ public final class YiliUpdates {
     }
 
     public static void check(Activity a, boolean manual, Browser.Progress progress) {
-        if (checking || downloading || !manual && (SharedConfig.isWaitingForPasscodeEnter
+        if (checking || transfer != null || !manual && (SharedConfig.isWaitingForPasscodeEnter
                 || !UserConfig.getInstance(UserConfig.selectedAccount).isClientActivated()
                 || System.currentTimeMillis() - checked < 3600000L)) {
             if (progress != null) progress.end();
@@ -70,52 +70,77 @@ public final class YiliUpdates {
                     JSONObject asset = assets.getJSONObject(i);
                     String url = asset.getString("browser_download_url");
                     String digest = asset.optString("digest");
+                    long size = asset.optLong("size");
+                    if (size <= 0 || size > UpdateTransfer.LIMIT) continue;
                     if (!url.startsWith("https://github.com/" + REPO + "/releases/download/" + tag + "/YiliGram-")
                             || !url.endsWith(".apk") || !digest.matches("sha256:[0-9a-f]{64}")) continue;
                     new AlertDialog.Builder(a).setTitle("YiliGram " + version)
                         .setMessage(release.optString("body"))
-                        .setPositiveButton(text(R.string.YiliDownload), (d, w) -> download(a, url, digest))
+                        .setPositiveButton(text(R.string.YiliDownload), (d, w) -> download(a, url, digest, size))
+                        .setNeutralButton(text(R.string.YiliBrowser), (d, w) -> Browser.openInExternalBrowser(a, url, false))
                         .setNegativeButton(text(R.string.Cancel), null).show();
                     return;
                 }
             } catch (Exception e) { FileLog.e(e); }
             if (manual) notifyUser(a, R.string.ErrorOccurred);
-        })).execute(URL);
+        })).withTimeout(20000).executeOnExecutor(android.os.AsyncTask.THREAD_POOL_EXECUTOR, URL);
     }
 
-    private static boolean valid(File file, String digest) {
-        if (file == null) return false;
-        try (FileInputStream in = new FileInputStream(file)) {
-            MessageDigest hash = MessageDigest.getInstance("SHA-256");
-            byte[] data = new byte[65536];
-            int count;
-            while ((count = in.read(data)) > 0) hash.update(data, 0, count);
-            StringBuilder result = new StringBuilder("sha256:");
-            for (byte b : hash.digest()) result.append(String.format(Locale.US, "%02x", b & 255));
-            return result.toString().equals(digest);
-        } catch (Exception e) { FileLog.e(e); return false; }
-    }
-
-    private static void download(Activity a, String url, String digest) {
-        if (downloading || !ApplicationLoader.applicationLoaderInstance.checkApkInstallPermissions(a)) return;
-        downloading = true;
+    private static void download(Activity a, String url, String digest, long size) {
+        if (transfer != null || !alive(a)) return;
+        UpdateTransfer job = new UpdateTransfer();
+        transfer = job;
         AlertDialog bar = new AlertDialog(a, AlertDialog.ALERT_TYPE_LOADING);
-        bar.setMessage(text(R.string.YiliDownload));
-        bar.setCancelable(false);
+        bar.setMessage(text(R.string.Connecting));
+        bar.setProgress(0);
+        bar.setNegativeButton(text(R.string.Cancel), (d,w) -> cancel(job));
+        bar.setOnCancelListener(d -> cancel(job));
+        bar.setCanceledOnTouchOutside(false);
         bar.show();
-        HttpGetFileTask task = new HttpGetFileTask(file -> Utilities.globalQueue.postRunnable(() -> {
-            boolean ok = valid(file, digest);
+        worker.execute(() -> {
+            File result = null;
+            try {
+                result = job.fetch(a.getCacheDir(), url, digest, size, (bytes, attempt) ->
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (transfer != job || !alive(a)) {
+                            if (!job.cancelled()) job.cancel();
+                            return;
+                        }
+                        bar.setProgress((int)(bytes * 100 / size));
+                        String status = attempt == 0 ? text(R.string.YiliVerify) :
+                            (attempt > 1 ? text(R.string.Retry) + " " + attempt + "/3 · " : "")
+                            + String.format(Locale.getDefault(), "%.2f / %.2f MB", bytes / 1e6, size / 1e6);
+                        bar.setMessage(status);
+                    }));
+            } catch (Exception e) {
+                if (!job.cancelled()) FileLog.e(e);
+            }
+            File apk = result;
             AndroidUtilities.runOnUIThread(() -> {
-                downloading = false;
+                if (transfer != job) return;
+                transfer = null;
                 if (!alive(a)) return;
                 bar.dismiss();
-                if (!ok) { notifyUser(a, R.string.ErrorOccurred); return; }
-                new AlertDialog.Builder(a).setTitle("YiliGram")
-                    .setPositiveButton(text(R.string.YiliInstall), (d, w) ->
-                        AndroidUtilities.openForView(file, "YiliGram.apk", "application/vnd.android.package-archive", a, null, false))
-                    .setNegativeButton(text(R.string.Cancel), null).show();
+                if (job.cancelled()) return;
+                if (apk == null) {
+                    new AlertDialog.Builder(a).setTitle("YiliGram").setMessage(text(R.string.YiliFailed))
+                        .setPositiveButton(text(R.string.Retry), (d,w) -> download(a,url,digest,size))
+                        .setNeutralButton(text(R.string.YiliBrowser), (d,w) -> Browser.openInExternalBrowser(a,url,false))
+                        .setNegativeButton(text(R.string.Cancel), null).show();
+                    return;
+                }
+                new AlertDialog.Builder(a).setTitle("YiliGram").setMessage(text(R.string.YiliReady))
+                    .setPositiveButton(text(R.string.YiliInstall), (d,w) -> {
+                        if (ApplicationLoader.applicationLoaderInstance.checkApkInstallPermissions(a)) {
+                            AndroidUtilities.openForView(apk, "YiliGram.apk", "application/vnd.android.package-archive", a, null, false);
+                        }
+                    }).setNegativeButton(text(R.string.Cancel), null).show();
             });
-        }), fraction -> { if (alive(a)) bar.setProgress(Math.round(fraction * 100)); });
-        task.setOverrideExtension("apk").setMaxSize(512L << 20).execute(url);
+        });
+    }
+
+    private static void cancel(UpdateTransfer job) {
+        if (transfer == job) transfer = null;
+        job.cancel();
     }
 }

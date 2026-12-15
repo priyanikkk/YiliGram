@@ -1469,7 +1469,11 @@
     <string name="YiliLights">Festive lights</string>
     <string name="YiliNothing">Nothing OS</string>
     <string name="YiliNothingInfo">Monochrome surfaces, red accents, dot lettering and a dotted chat background. Turn off to restore your theme.</string>
-    <string name="YiliNotes">New optional Nothing OS style. Enable it in YiliGram settings under Appearance.</string>
+    <string name="YiliBrowser">Browser</string>
+    <string name="YiliVerify">Verifying APK…</string>
+    <string name="YiliFailed">Download failed. Retry or open the link in your browser.</string>
+    <string name="YiliReady">Update downloaded and verified.</string>
+    <string name="YiliNotes">Update downloads now show transferred megabytes and support resuming after interruptions.</string>
     <string name="YiliInstall">Install</string>
     <string name="YiliDownload">Download update</string>
     <string name="YiliNews">What’s new</string>
