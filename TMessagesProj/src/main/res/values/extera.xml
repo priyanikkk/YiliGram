@@ -1467,7 +1467,9 @@
     <string name="YiliTextAnimation">Typing animation</string>
     <string name="YiliSnow">Winter snow</string>
     <string name="YiliLights">Festive lights</string>
-    <string name="YiliNotes">Typing animation now works in search, captions and profile fields. Enjoy festive lights, snow and new YiliGram cat icons. Customize the effects in Appearance.</string>
+    <string name="YiliNothing">Nothing OS</string>
+    <string name="YiliNothingInfo">Monochrome surfaces, red accents, dot lettering and a dotted chat background. Turn off to restore your theme.</string>
+    <string name="YiliNotes">New optional Nothing OS style. Enable it in YiliGram settings under Appearance.</string>
     <string name="YiliInstall">Install</string>
     <string name="YiliDownload">Download update</string>
     <string name="YiliNews">What’s new</string>

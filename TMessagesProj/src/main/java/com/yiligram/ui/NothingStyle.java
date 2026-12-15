@@ -1,0 +1,117 @@
+package com.yiligram.ui;
+
+import android.graphics.*;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.ActionBar.ThemeColors;
+
+/** A display-only overlay. Never write these colors to a theme or its accent. */
+public final class NothingStyle {
+    public static volatile boolean enabled;
+    private static Typeface dots;
+    private static Paint pattern;
+    private static int tileSize, tileColor;
+    private static final Paint rail = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    public static Typeface heading() {
+        if (!enabled) return AndroidUtilities.bold();
+        if (dots == null) dots = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), "fonts/yili_dots.ttf");
+        return dots;
+    }
+
+    private static final byte KEEP=0, GRAY=1, BASE=2, CARD=3, INK=4, MUTED=5, RED=6, BUTTON=7, WHITE=8, OUT=9, CLEAR=10;
+    private static byte role(String k) {
+        if (k == null || k.startsWith("avatar_") || k.startsWith("key_avatar") || k.startsWith("chat_wallpaper")
+                || k.contains("GradientAnimated") || k.contains("Emoji") || k.contains("Premium")
+                || k.contains("Red") || k.contains("Green") || k.contains("Error") || k.contains("Warning")) return KEEP;
+        switch (k) {
+            case "windowBackgroundGray": case "windowBackgroundGray2": return BASE;
+            case "windowBackgroundWhite": case "dialogBackground": case "actionBarDefault":
+            case "actionBarDefaultSubmenuBackground": case "chat_inBubble": case "chat_messagePanelBackground":
+            case "chat_emojiPanelBackground": case "chat_topPanelBackground": return CARD;
+            case "chat_outBubble": return OUT;
+            case "chat_outBubbleGradient1": case "chat_outBubbleGradient2": case "chat_outBubbleGradient3": return CLEAR;
+            case "windowBackgroundWhiteBlackText": case "actionBarDefaultIcon": case "actionBarDefaultTitle":
+            case "actionBarDefaultSearch": case "dialogTextBlack": case "chat_messageTextIn":
+            case "chat_messageTextOut": case "chats_name": case "chat_messagePanelText":
+            case "actionBarDefaultSubmenuItem": case "telegram_color_text": return INK;
+            case "actionBarDefaultSubtitle": case "actionBarDefaultSearchPlaceholder": case "chats_date":
+            case "chats_message": case "chat_messagePanelHint": case "chat_messagePanelIcons":
+            case "chat_inTimeText": case "chat_outTimeText": return MUTED;
+            case "chats_actionIcon": case "chats_unreadCounterText": case "featuredStickers_buttonText":
+            case "featuredStickers_addButtonText": case "checkboxCheck": case "windowBackgroundWhiteBlueButtonText": return WHITE;
+            case "chats_unreadCounter": case "chats_actionBackground": case "chats_actionPressedBackground":
+            case "switchTrackChecked": case "featuredStickers_addButton": case "featuredStickers_addButtonPressed":
+            case "checkbox": case "progressCircle": case "windowBackgroundWhiteBlueButton": return BUTTON;
+            case "dialogButton": case "dialogTextLink": case "chat_messagePanelSend": case "chat_messagePanelCursor":
+            case "chat_outSentCheck": case "chat_outSentCheckRead": case "chats_sentCheck": case "chats_sentReadCheck":
+            case "chats_actionMessage": case "chats_nameMessage": case "chats_tabUnreadActiveBackground": return RED;
+        }
+        if (k.startsWith("windowBackgroundWhiteBlueText") || k.startsWith("dialogTextBlue") ||
+                k.startsWith("chat_messageLink") || k.endsWith("LinkText") || k.equals("windowBackgroundWhiteBlueHeader")) return RED;
+        if (k.startsWith("chat_") || k.startsWith("chats_") || k.startsWith("window") ||
+                k.startsWith("dialog") || k.startsWith("actionBar") || k.startsWith("profile_") ||
+                k.startsWith("player_") || k.startsWith("switch") || k.startsWith("list") ||
+                k.startsWith("radio") || k.startsWith("featuredStickers") || k.startsWith("stickers_") ||
+                k.startsWith("files_") || k.startsWith("contextProgress") || k.startsWith("sharedMedia") ||
+                k.startsWith("bottom") || k.startsWith("groupcreate") || k.startsWith("gray") ||
+                k.startsWith("key_") || k.startsWith("navigation")) return GRAY;
+        return KEEP;
+    }
+    private static final class Palette {
+        static final byte[] roles = new byte[Theme.colorsCount];
+        static {
+            for (int i=0; i<roles.length; i++) roles[i] = role(ThemeColors.getStringName(i));
+        }
+    }
+
+    public static int color(int key, int original) {
+        if (!enabled || key < 0 || key >= Palette.roles.length) return original;
+        byte type = Palette.roles[key];
+        if (type == KEEP) return original;
+        if (type == GRAY) {
+            int g = (54 * Color.red(original) + 183 * Color.green(original) + 19 * Color.blue(original)) >> 8;
+            return (original & 0xff000000) | g * 0x010101;
+        }
+        boolean dark = Theme.isCurrentThemeDark();
+        switch (type) {
+            case BASE: return dark ? 0xff080808 : 0xffececea;
+            case CARD: return dark ? 0xff1b1b1b : 0xfffafaf8;
+            case INK: return dark ? 0xfff6f6f3 : 0xff131313;
+            case MUTED: return dark ? 0xffbcbcb9 : 0xff555552;
+            case OUT: return dark ? 0xff383838 : 0xffdededc;
+            case RED: return dark ? 0xffff7169 : 0xffb51a14;
+            case BUTTON: return 0xffcf231c;
+            case WHITE: return Color.WHITE;
+            case CLEAR: return 0;
+            default: return original;
+        }
+    }
+
+    public static void wallpaper(Canvas canvas, int width, int height) {
+        boolean dark = Theme.isCurrentThemeDark();
+        int step = AndroidUtilities.dp(16);
+        int color = dark ? 0xff363636 : 0xffc7c7c4;
+        if (pattern == null || step != tileSize || color != tileColor) {
+            tileSize = step;
+            tileColor = color;
+            Bitmap tile = Bitmap.createBitmap(step, step, Bitmap.Config.ARGB_8888);
+            pattern = new Paint(Paint.ANTI_ALIAS_FLAG);
+            pattern.setColor(color);
+            new Canvas(tile).drawCircle(step/2f, step/2f, step/16f, pattern);
+            pattern.setShader(new BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
+        }
+        canvas.drawColor(dark ? 0xff090909 : 0xffefefec);
+        canvas.drawRect(0,0,width,height,pattern);
+    }
+
+    public static void drawRail(Canvas c, int width, int bottom) {
+        float step = AndroidUtilities.dp(7);
+        rail.setColor(Theme.isCurrentThemeDark() ? 0x55ffffff : 0x44000000);
+        for (float x=step; x<width-step; x+=step) {
+            if (x >= width - 5*step) rail.setColor(0xffe5362d);
+            c.drawCircle(x,bottom-step/2,step/7,rail);
+        }
+    }
+}

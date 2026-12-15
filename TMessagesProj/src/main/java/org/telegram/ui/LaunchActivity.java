@@ -731,6 +731,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         checkLayout();
         checkSystemBarColors();
         ExteraConfig.loadConfig();
+        if (com.yiligram.ui.NothingStyle.enabled) Theme.refreshThemeColors(true, true);
         handleIntent(getIntent(), false, savedInstanceState != null, false, null, true, true);
         try {
             String os1 = Build.DISPLAY;

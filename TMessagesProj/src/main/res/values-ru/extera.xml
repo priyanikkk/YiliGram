@@ -1420,7 +1420,9 @@
     <string name="YiliTextAnimation">Анимация набора текста</string>
     <string name="YiliSnow">Зимний снег</string>
     <string name="YiliLights">Новогодняя гирлянда</string>
-    <string name="YiliNotes">Анимация набора теперь работает в поиске, подписях и профиле. Добавили снег, гирлянду и новые варианты иконки с котом YiliGram. Эффекты можно отключить в разделе «Внешний вид».</string>
+    <string name="YiliNothing">Nothing OS</string>
+    <string name="YiliNothingInfo">Монохромные панели, красные акценты, точечный шрифт и фон чатов. Выключите, чтобы вернуть свою тему.</string>
+    <string name="YiliNotes">Добавили стиль Nothing OS. Включите его в настройках YiliGram в разделе «Внешний вид».</string>
     <string name="YiliInstall">Установить</string>
     <string name="YiliDownload">Скачать обновление</string>
     <string name="YiliNews">Что нового</string>

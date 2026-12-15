@@ -97,7 +97,8 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         NEW_PLAYER_STYLE,
         YILI_TEXT_ANIMATION,
         YILI_SNOW,
-        YILI_LIGHTS;
+        YILI_LIGHTS,
+        NOTHING_STYLE;
 
         val id: Int = ordinal + 1
     }
@@ -178,6 +179,9 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
     override fun getTitle(): String = getString(R.string.Appearance)
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+        items.add(uCheck(AppearanceItem.NOTHING_STYLE, getString(R.string.YiliNothing), nothingStyle,
+            subtext = getString(R.string.YiliNothingInfo), linkAlias = "nothingStyle"))
+        items.add(UItem.asShadow())
         items.add(UItem.asCustom(AppearanceItem.AVATAR_CORNERS_PREVIEW.id, avatarCornersPreviewCell).setLinkAlias("avatarCorners", this))
         items.add(uCheck(AppearanceItem.SINGLE_CORNER_RADIUS, getString(R.string.SingleCornerRadius), singleCornerRadius, linkAlias = "singleCornerRadius"))
         items.add(UItem.asShadow(getString(R.string.SingleCornerRadiusInfo)))
@@ -191,7 +195,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         items.add(uCheck(AppearanceItem.HIDE_FLOATING_BUTTON, getString(R.string.HideFloatingButton), hideFloatingButton, linkAlias = "hideFloatingButton"))
         items.add(uCheck(AppearanceItem.HIDE_DIALOGS_SEARCH_BAR, getString(R.string.HideDialogsSearchBar), hideDialogsSearchBar, linkAlias = "hideDialogsSearchBar"))
         items.add(uCheck(AppearanceItem.SENDER_MINI_AVATARS, getString(R.string.SenderMiniAvatars), senderMiniAvatars, linkAlias = "senderMiniAvatars"))
-        items.add(uButton(AppearanceItem.ACTION_BAR_TITLE, getString(R.string.ActionBarTitle), value = titles[titleText], linkAlias = "actionBarTitle"))
+        items.add(uButton(AppearanceItem.ACTION_BAR_TITLE, getString(R.string.ActionBarTitle), value = titles.getOrElse(titleText) { titles.first() }, linkAlias = "actionBarTitle"))
         items.add(UItem.asShadow(getString(R.string.ListOfChatsInfo)))
 
         items.add(UItem.asHeader(getString(R.string.Filters)))
@@ -253,7 +257,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
                 parentLayout.rebuildFragments(0)
             }
             AppearanceItem.ACTION_BAR_TITLE ->
-                showListDialog(item, titles, getString(R.string.ActionBarTitle), titleText) { i ->
+                showListDialog(item, titles, getString(R.string.ActionBarTitle), titleText.coerceIn(titles.indices)) { i ->
                     titleText = i
                     handleActionBarTitleClick()
                 }
@@ -319,6 +323,14 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
             AppearanceItem.MD3_STYLES, AppearanceItem.NEW_LOADING_STYLE, AppearanceItem.NEW_SLIDER_STYLE, AppearanceItem.NEW_SWITCH_STYLE,
             AppearanceItem.NEW_CHAT_HEADER_STYLE, AppearanceItem.NEW_NAVIGATION_BAR_STYLE, AppearanceItem.NEW_FAB_STYLE,
             AppearanceItem.NEW_PROFILE_ACTIONS_STYLE, AppearanceItem.NEW_PLAYER_STYLE -> md3Styles.onClick(item)
+            AppearanceItem.NOTHING_STYLE -> {
+                toggleBooleanSettingAndRefresh(item) {
+                    nothingStyle = it
+                    com.yiligram.ui.NothingStyle.enabled = it
+                }
+                Theme.refreshThemeColors(true, true)
+                parentLayout.rebuildFragments(REBUILD_FLAG_REBUILD_LAST)
+            }
             AppearanceItem.YILI_TEXT_ANIMATION -> toggleBooleanSettingAndRefresh(item) { yiliTextAnimation = it }
             AppearanceItem.YILI_SNOW -> toggleBooleanSettingAndRefresh(item) { yiliSnow = it }
             AppearanceItem.YILI_LIGHTS -> toggleBooleanSettingAndRefresh(item) { yiliLights = it }

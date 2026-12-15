@@ -8169,6 +8169,7 @@ public class Theme {
         if (dialogs_namePaint == null) {
             return;
         }
+        if (dialogs_timePaint != null) dialogs_timePaint.setTypeface(com.yiligram.ui.NothingStyle.enabled ? android.graphics.Typeface.MONOSPACE : null);
         for (int a = 0; a < 2; a++) {
             dialogs_namePaint[a].setColor(getColor(key_chats_name));
             dialogs_nameEncryptedPaint[a].setColor(getColor(key_chats_secretName));
@@ -8697,6 +8698,7 @@ public class Theme {
         if (chat_msgTextPaint == null) {
             return;
         }
+        if (chat_timePaint != null) chat_timePaint.setTypeface(com.yiligram.ui.NothingStyle.enabled ? android.graphics.Typeface.MONOSPACE : null);
 
         if (chat_msgInDrawable != null && !fontsOnly) {
             chat_gamePaint.setColor(getColor(key_chat_previewGameText));
@@ -9292,7 +9294,7 @@ public class Theme {
                     return compactColor;
                 }
             }
-            return provider.getColor(key);
+            return com.yiligram.ui.NothingStyle.color(key, provider.getColor(key));
         }
         return getColor(key);
     }
@@ -9320,7 +9322,7 @@ public class Theme {
         if (key == key_divider && !resolvingDividerColor && ExteraConfig.getDividerStyle() != DividerStyle.LINE) {
             return 0x00ffffff;
         }
-        return getRawColor(key, isDefault, ignoreAnimation);
+        return com.yiligram.ui.NothingStyle.color(key, getRawColor(key, isDefault, ignoreAnimation));
     }
 
     private static boolean resolvingDividerColor;

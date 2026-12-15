@@ -793,7 +793,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             ThemeBind.textColor(titleTextView[i], Theme.key_actionBarDefaultTitle, resourcesProvider);
         }
         titleTextView[i].setEmojiColor(titleTextView[i].getTextColor());
-        titleTextView[i].setTypeface(AndroidUtilities.bold());
+        titleTextView[i].setTypeface(com.yiligram.ui.NothingStyle.heading());
         titleTextView[i].setDrawablePadding(dp(4));
         titleTextView[i].setPadding(0, dp(8), 0, dp(8));
         titleTextView[i].setRightDrawableTopPadding(-dp(1));
@@ -915,7 +915,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             createTitleTextView(0);
         }
         if (titleTextView[0] != null) {
-            titleTextView[0].setTypeface(value != null && value.toString().equalsIgnoreCase("экстераграм") ? AndroidUtilities.getTypeface("fonts/impact.ttf") : AndroidUtilities.bold());
+            titleTextView[0].setTypeface(value != null && value.toString().equalsIgnoreCase("экстераграм") ? AndroidUtilities.getTypeface("fonts/impact.ttf") : com.yiligram.ui.NothingStyle.heading());
             titleTextView[0].setVisibility(value != null && !isSearchFieldVisible ? VISIBLE : INVISIBLE);
             titleTextView[0].setText(lastTitle = value);
             Drawable currentRightDrawable = titleTextView[0].getRightDrawable();
@@ -3121,7 +3121,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
 
-        if (!fireworks && !isSearchFieldVisible && !actionModeVisible && !titleOverlayShown
+        if (com.yiligram.ui.NothingStyle.enabled) {
+            if (!isSearchFieldVisible && !actionModeVisible) {
+                com.yiligram.ui.NothingStyle.drawRail(canvas, getWidth(), getHeight() - extraHeight);
+            }
+        } else if (!fireworks && !isSearchFieldVisible && !actionModeVisible && !titleOverlayShown
                 && (ExteraConfig.getYiliSnow() || ExteraConfig.getYiliLights())) {
             if (winterHeader == null) winterHeader = new com.yiligram.ui.WinterHeader();
             winterHeader.draw(this, canvas, getHeight() - extraHeight, getCurrentActionBarHeight());

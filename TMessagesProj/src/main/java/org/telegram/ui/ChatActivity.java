@@ -46967,6 +46967,7 @@ public class ChatActivity extends BaseFragment implements
                     return animatingColors.valueAt(index);
                 }
             }
+            if (com.yiligram.ui.NothingStyle.enabled) return Theme.getColor(key);
             if (ownCompactResources) {
                 final Integer compactColor = Theme.getCompactColor(key, this);
                 if (compactColor != null) {
