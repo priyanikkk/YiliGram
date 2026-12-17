@@ -2604,6 +2604,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             child.setEnabled(false);
             child.setAccessibilityDelegate(null);
         }
+        com.yiligram.ui.NothingStyle.styleLabels(child);
         super.onChildAttachedToWindow(child);
     }
 

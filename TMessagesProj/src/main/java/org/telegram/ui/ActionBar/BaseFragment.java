@@ -687,6 +687,7 @@ public abstract class BaseFragment {
     @CallSuper
     public void onResume() {
         isPaused = false;
+        com.yiligram.ui.NothingStyle.styleLabels(fragmentView);
         if (actionBar != null) {
             actionBar.onResume();
         }

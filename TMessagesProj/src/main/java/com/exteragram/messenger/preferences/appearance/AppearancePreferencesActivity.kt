@@ -98,7 +98,9 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         YILI_TEXT_ANIMATION,
         YILI_SNOW,
         YILI_LIGHTS,
-        NOTHING_STYLE;
+        NOTHING_STYLE,
+        NOTHING_ALL_DOTS,
+        NOTHING_MOTION;
 
         val id: Int = ordinal + 1
     }
@@ -181,6 +183,12 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         items.add(uCheck(AppearanceItem.NOTHING_STYLE, getString(R.string.YiliNothing), nothingStyle,
             subtext = getString(R.string.YiliNothingInfo), linkAlias = "nothingStyle"))
+        if (nothingStyle) {
+            items.add(uCheck(AppearanceItem.NOTHING_ALL_DOTS, getString(R.string.YiliAllDots), nothingAllDots,
+                subtext = getString(R.string.YiliAllDotsInfo), linkAlias = "nothingAllDots"))
+            items.add(uCheck(AppearanceItem.NOTHING_MOTION, getString(R.string.YiliDotMotion), nothingMotion,
+                linkAlias = "nothingMotion"))
+        }
         items.add(UItem.asShadow())
         items.add(UItem.asCustom(AppearanceItem.AVATAR_CORNERS_PREVIEW.id, avatarCornersPreviewCell).setLinkAlias("avatarCorners", this))
         items.add(uCheck(AppearanceItem.SINGLE_CORNER_RADIUS, getString(R.string.SingleCornerRadius), singleCornerRadius, linkAlias = "singleCornerRadius"))
@@ -323,6 +331,21 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
             AppearanceItem.MD3_STYLES, AppearanceItem.NEW_LOADING_STYLE, AppearanceItem.NEW_SLIDER_STYLE, AppearanceItem.NEW_SWITCH_STYLE,
             AppearanceItem.NEW_CHAT_HEADER_STYLE, AppearanceItem.NEW_NAVIGATION_BAR_STYLE, AppearanceItem.NEW_FAB_STYLE,
             AppearanceItem.NEW_PROFILE_ACTIONS_STYLE, AppearanceItem.NEW_PLAYER_STYLE -> md3Styles.onClick(item)
+            AppearanceItem.NOTHING_ALL_DOTS -> {
+                toggleBooleanSettingAndRefresh(item) {
+                    nothingAllDots = it
+                    com.yiligram.ui.NothingStyle.allDots = it
+                }
+                Theme.refreshThemeColors(true, true)
+                parentLayout.rebuildFragments(REBUILD_FLAG_REBUILD_LAST)
+            }
+            AppearanceItem.NOTHING_MOTION -> {
+                toggleBooleanSettingAndRefresh(item) {
+                    nothingMotion = it
+                    com.yiligram.ui.NothingStyle.motion = it
+                }
+                parentLayout.rebuildFragments(REBUILD_FLAG_REBUILD_LAST)
+            }
             AppearanceItem.NOTHING_STYLE -> {
                 toggleBooleanSettingAndRefresh(item) {
                     nothingStyle = it

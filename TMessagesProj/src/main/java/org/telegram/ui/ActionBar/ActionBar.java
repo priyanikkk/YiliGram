@@ -2655,6 +2655,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        yiliWaveStart = android.os.SystemClock.uptimeMillis();
         attached = true;
         updateAttachState();
         if (actionModeVisible) {
@@ -3123,7 +3124,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
         if (com.yiligram.ui.NothingStyle.enabled) {
             if (!isSearchFieldVisible && !actionModeVisible) {
-                com.yiligram.ui.NothingStyle.drawRail(canvas, getWidth(), getHeight() - extraHeight);
+                com.yiligram.ui.NothingStyle.drawRail(this, canvas, getWidth(), getHeight() - extraHeight, yiliWaveStart);
             }
         } else if (!fireworks && !isSearchFieldVisible && !actionModeVisible && !titleOverlayShown
                 && (ExteraConfig.getYiliSnow() || ExteraConfig.getYiliLights())) {
@@ -3133,6 +3134,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         super.dispatchDraw(canvas);
     }
 
+    private long yiliWaveStart;
     private com.yiligram.ui.WinterHeader winterHeader;
 
     public boolean drawHolidayEffect(Canvas canvas) {

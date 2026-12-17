@@ -2568,7 +2568,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             if (nameString instanceof String) {
                 nameString = ((String) nameString).replace('\n', ' ');
             }
-            CharSequence nameStringFinal = nameString;
+            CharSequence nameStringFinal = user != null && currentDialogId == user.id && !user.scam && !user.fake
+                    ? com.yiligram.ui.SeriesBadge.prefix(this, nameString, user.id) : nameString;
             if (nameLayoutEllipsizeByGradient) {
                 nameLayoutFits = nameStringFinal.length() == TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], ellipsizeWidth, TextUtils.TruncateAt.END).length();
                 ellipsizeWidth += dp(48);

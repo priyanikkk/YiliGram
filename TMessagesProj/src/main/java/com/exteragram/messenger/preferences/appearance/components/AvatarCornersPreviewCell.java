@@ -84,7 +84,7 @@ public class AvatarCornersPreviewCell extends FrameLayout implements CustomPrefe
 
     public AvatarCornersPreviewCell(Context context, BaseFragment fragment, Theme.ResourcesProvider resourcesProvider, int mode) {
         super(context);
-        this.currentMode = Mode.values()[mode];
+        this.currentMode = mode >= 0 && mode < Mode.values().length ? Mode.values()[mode] : Mode.MOCK;
         setWillNotDraw(false);
         setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
 

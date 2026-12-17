@@ -390,6 +390,7 @@ public final class YiliTextAnimation implements TextWatcher {
                 }
                 // Particles: thrown out, slowed down, fading.
                 float secs = t * VANISH / 1000f;
+                if (NothingStyle.animate()) dot.setColor(0xffed3830);
                 dot.setAlpha((int) (baseAlpha * (1f - t) * 0.9f));
                 for (int k = 0; k < g.px.length; k++) {
                     float dx = g.vx[k] * secs * (1f - 0.45f * t);

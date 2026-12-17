@@ -289,6 +289,8 @@ var tabletMode by IntegerPref(0)
 var tabletLeftFraction by FloatPref(0.35f)
 var useSystemFonts by BooleanPref(true)
 var nothingStyle by BooleanPref(false)
+var nothingAllDots by BooleanPref(false)
+var nothingMotion by BooleanPref(true)
 var yiliTextAnimation by BooleanPref(true)
 private val festiveSeason = java.util.Calendar.getInstance().run {
     get(java.util.Calendar.MONTH) == java.util.Calendar.DECEMBER ||
@@ -547,6 +549,8 @@ fun loadConfig() {
 
         TranslatorUtils.ensureTargetLanguageCompatibleWithProvider()
 
+        com.yiligram.ui.NothingStyle.allDots = nothingAllDots
+        com.yiligram.ui.NothingStyle.motion = nothingMotion
         com.yiligram.ui.NothingStyle.enabled = nothingStyle
         configLoaded = true
     }

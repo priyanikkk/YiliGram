@@ -8,7 +8,30 @@ import org.telegram.ui.ActionBar.ThemeColors;
 
 /** A display-only overlay. Never write these colors to a theme or its accent. */
 public final class NothingStyle {
-    public static volatile boolean enabled;
+    public static volatile boolean enabled, allDots, motion = true;
+
+    public static boolean full() { return enabled && allDots; }
+
+    // Include plain Android labels created outside Telegram's shared font helpers.
+    // Leave custom glyph fonts, password transformations and rich text editors alone.
+    public static void styleLabels(android.view.View view) {
+        if (view == null || !full()) return;
+        if (view instanceof android.widget.TextView label) {
+            if (label instanceof android.widget.EditText) return;
+            Typeface face = label.getTypeface();
+            if (face == null || face == Typeface.DEFAULT || face == Typeface.DEFAULT_BOLD) {
+                label.setTypeface(heading());
+            }
+        } else if (view instanceof android.view.ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) styleLabels(group.getChildAt(i));
+        }
+    }
+
+    public static boolean animate() {
+        return enabled && motion && (android.os.Build.VERSION.SDK_INT < 26
+                || android.animation.ValueAnimator.areAnimatorsEnabled())
+                && org.telegram.messenger.LiteMode.isEnabled(org.telegram.messenger.LiteMode.FLAG_CHAT_BACKGROUND);
+    }
     private static Typeface dots;
     private static Paint pattern;
     private static int tileSize, tileColor;
@@ -106,12 +129,20 @@ public final class NothingStyle {
         canvas.drawRect(0,0,width,height,pattern);
     }
 
-    public static void drawRail(Canvas c, int width, int bottom) {
+    public static void drawRail(android.view.View view, Canvas c, int width, int bottom, long since) {
+        long dt = android.os.SystemClock.uptimeMillis() - since;
+        boolean active = dt < 1800 && animate() && view.isShown();
+        float wave = active ? (width + 120) * (dt / 1800f) - 60 : -1000;
         float step = AndroidUtilities.dp(7);
         rail.setColor(Theme.isCurrentThemeDark() ? 0x55ffffff : 0x44000000);
         for (float x=step; x<width-step; x+=step) {
             if (x >= width - 5*step) rail.setColor(0xffe5362d);
-            c.drawCircle(x,bottom-step/2,step/7,rail);
+            float power = Math.max(0, 1 - Math.abs(wave-x)/(step*6));
+            int old = rail.getColor();
+            if (power > 0) rail.setColor(Color.argb((int)(255 * power),232,46,36));
+            c.drawCircle(x,bottom-step/2,step*(.14f+.21f*power),rail);
+            rail.setColor(old);
         }
+        if (active) view.postInvalidateDelayed(25);
     }
 }

@@ -149,6 +149,7 @@ public class SimpleTextView extends View implements Drawable.Callback {
     public SimpleTextView(Context context) {
         super(context);
         textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        if (com.yiligram.ui.NothingStyle.full()) textPaint.setTypeface(com.yiligram.ui.NothingStyle.heading());
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 

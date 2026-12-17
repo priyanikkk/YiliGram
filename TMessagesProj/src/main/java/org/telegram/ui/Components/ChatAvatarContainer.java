@@ -1015,6 +1015,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (value != null) {
             value = Emoji.replaceEmoji(value, titleTextView.getPaint().getFontMetricsInt(), false);
         }
+        if (parentFragment != null && parentFragment.getCurrentUser() != null && !scam && !fake) {
+            value = com.yiligram.ui.SeriesBadge.prefix(titleTextView, value, parentFragment.getCurrentUser().id);
+        }
         titleTextView.setText(value);
 
         if (titleTextView.getRightDrawable() instanceof AnimatedEmojiDrawable.WrapSizeDrawable wrapSizeDrawable) {

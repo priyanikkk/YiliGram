@@ -1473,7 +1473,10 @@
     <string name="YiliVerify">Verifying APK…</string>
     <string name="YiliFailed">Download failed. Retry or open the link in your browser.</string>
     <string name="YiliReady">Update downloaded and verified.</string>
-    <string name="YiliNotes">Update downloads now show transferred megabytes and support resuming after interruptions.</string>
+    <string name="YiliAllDots">Dot lettering everywhere</string>
+    <string name="YiliAllDotsInfo">Use dots in messages, lists and controls. Turn off for headings only.</string>
+    <string name="YiliDotMotion">Wave and particles</string>
+    <string name="YiliNotes">New Nothing OS typography and motion options. Added numbered YiliGram badges.</string>
     <string name="YiliInstall">Install</string>
     <string name="YiliDownload">Download update</string>
     <string name="YiliNews">What’s new</string>

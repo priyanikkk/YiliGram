@@ -12416,6 +12416,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
 
                 nameTextView.setRightDrawable(rightDrawable1);
+                String yiliSerial = com.yiligram.ui.YiliBadges.number(user.id);
+                if (yiliSerial != null && !user.scam && !user.fake) {
+                    if (rightDrawable2 == null) {
+                        rightDrawable2 = new com.yiligram.ui.SeriesBadge(nameTextView, yiliSerial, false);
+                        nameTextViewRightDrawable2ContentDescription = "YiliGram #" + yiliSerial;
+                        nameTextView.setRightDrawable2OnClick(v -> com.yiligram.ui.SeriesBadge.show(v, yiliSerial));
+                    } else {
+                        // Keep both native status slots intact.
+                        nameTextView.setText(com.yiligram.ui.SeriesBadge.prefix(nameTextView,
+                            TextUtils.concat("#", yiliSerial, " ", newString), user.id));
+                    }
+                }
                 nameTextView.setRightDrawable2(rightDrawable2);
 
                 rightIconIsStatus = hasStatus;

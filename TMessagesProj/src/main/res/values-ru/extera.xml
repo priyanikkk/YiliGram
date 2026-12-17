@@ -1426,7 +1426,10 @@
     <string name="YiliVerify">Проверяем APK…</string>
     <string name="YiliFailed">Не удалось скачать обновление. Повторите попытку или откройте ссылку в браузере.</string>
     <string name="YiliReady">Обновление скачано и проверено.</string>
-    <string name="YiliNotes">Загрузка обновлений показывает объём в мегабайтах и продолжается после обрыва связи.</string>
+    <string name="YiliAllDots">Точечный шрифт везде</string>
+    <string name="YiliAllDotsInfo">Сообщения, списки и элементы управления. Выключите, чтобы оставить точки только в заголовках.</string>
+    <string name="YiliDotMotion">Волна и частицы</string>
+    <string name="YiliNotes">В режиме Nothing OS можно выбрать точечный шрифт и анимации. Добавили номерные значки YiliGram.</string>
     <string name="YiliInstall">Установить</string>
     <string name="YiliDownload">Скачать обновление</string>
     <string name="YiliNews">Что нового</string>

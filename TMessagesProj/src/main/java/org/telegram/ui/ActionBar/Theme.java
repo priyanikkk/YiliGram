@@ -8169,8 +8169,11 @@ public class Theme {
         if (dialogs_namePaint == null) {
             return;
         }
-        if (dialogs_timePaint != null) dialogs_timePaint.setTypeface(com.yiligram.ui.NothingStyle.enabled ? android.graphics.Typeface.MONOSPACE : null);
+        if (dialogs_timePaint != null) dialogs_timePaint.setTypeface(com.yiligram.ui.NothingStyle.full() ? com.yiligram.ui.NothingStyle.heading() : com.yiligram.ui.NothingStyle.enabled ? android.graphics.Typeface.MONOSPACE : null);
         for (int a = 0; a < 2; a++) {
+            dialogs_namePaint[a].setTypeface(AndroidUtilities.bold());
+            dialogs_nameEncryptedPaint[a].setTypeface(AndroidUtilities.bold());
+            dialogs_messagePaint[a].setTypeface(AndroidUtilities.regular());
             dialogs_namePaint[a].setColor(getColor(key_chats_name));
             dialogs_nameEncryptedPaint[a].setColor(getColor(key_chats_secretName));
             dialogs_messagePaint[a].setColor(dialogs_messagePaint[a].linkColor = getColor(key_chats_message));
@@ -8698,7 +8701,8 @@ public class Theme {
         if (chat_msgTextPaint == null) {
             return;
         }
-        if (chat_timePaint != null) chat_timePaint.setTypeface(com.yiligram.ui.NothingStyle.enabled ? android.graphics.Typeface.MONOSPACE : null);
+        chat_msgTextPaint.setTypeface(com.yiligram.ui.NothingStyle.full() ? com.yiligram.ui.NothingStyle.heading() : null);
+        if (chat_timePaint != null) chat_timePaint.setTypeface(com.yiligram.ui.NothingStyle.full() ? com.yiligram.ui.NothingStyle.heading() : com.yiligram.ui.NothingStyle.enabled ? android.graphics.Typeface.MONOSPACE : null);
 
         if (chat_msgInDrawable != null && !fontsOnly) {
             chat_gamePaint.setColor(getColor(key_chat_previewGameText));

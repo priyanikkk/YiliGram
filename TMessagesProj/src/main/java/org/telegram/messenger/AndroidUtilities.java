@@ -274,6 +274,7 @@ public class AndroidUtilities {
     public static ThreadLocal<byte[]> bufferLocal = new ThreadLocal<>();
 
     public static Typeface bold() {
+        if (com.yiligram.ui.NothingStyle.full()) return com.yiligram.ui.NothingStyle.heading();
         if (mediumTypeface == null) {
             if (SharedConfig.useSystemBoldFont && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 mediumTypeface = FontUtils.getSystemTypeface(TYPEFACE_ROBOTO_MEDIUM);
@@ -285,6 +286,7 @@ public class AndroidUtilities {
     }
 
     public static Typeface regular() {
+        if (com.yiligram.ui.NothingStyle.full()) return com.yiligram.ui.NothingStyle.heading();
         return getTypeface(TYPEFACE_ROBOTO_REGULAR);
     }
 
