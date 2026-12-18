@@ -1433,4 +1433,7 @@
     <string name="YiliInstall">Установить</string>
     <string name="YiliDownload">Скачать обновление</string>
     <string name="YiliNews">Что нового</string>
+    <string name="YiliMaterialInfo">Цвета системы на Android 12 и новее, лавандовые оттенки на старых устройствах</string>
+    <string name="YiliCat">Кошка</string>
+    <string name="YiliCollectible">Коллекционный значок YiliGram</string>
 </resources>

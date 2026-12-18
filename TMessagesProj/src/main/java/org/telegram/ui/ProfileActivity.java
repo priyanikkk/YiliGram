@@ -12421,7 +12421,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (rightDrawable2 == null) {
                         rightDrawable2 = new com.yiligram.ui.SeriesBadge(nameTextView, yiliSerial, false);
                         nameTextViewRightDrawable2ContentDescription = "YiliGram #" + yiliSerial;
-                        nameTextView.setRightDrawable2OnClick(v -> com.yiligram.ui.SeriesBadge.show(v, yiliSerial));
+                        nameTextView.setRightDrawable2OnClick(v -> com.yiligram.ui.SeriesBadge.show(v, yiliSerial, nameTextView.getText()));
                     } else {
                         // Keep both native status slots intact.
                         nameTextView.setText(com.yiligram.ui.SeriesBadge.prefix(nameTextView,

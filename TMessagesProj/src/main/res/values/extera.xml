@@ -1480,4 +1480,7 @@
     <string name="YiliInstall">Install</string>
     <string name="YiliDownload">Download update</string>
     <string name="YiliNews">What’s new</string>
+    <string name="YiliMaterialInfo">System colors on Android 12+, lavender tones on older devices</string>
+    <string name="YiliCat">Cat</string>
+    <string name="YiliCollectible">Collectible YiliGram badge</string>
 </resources>

@@ -98,6 +98,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         YILI_TEXT_ANIMATION,
         YILI_SNOW,
         YILI_LIGHTS,
+        MATERIAL_YOU,
         NOTHING_STYLE,
         NOTHING_ALL_DOTS,
         NOTHING_MOTION;
@@ -183,6 +184,8 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         items.add(uCheck(AppearanceItem.NOTHING_STYLE, getString(R.string.YiliNothing), nothingStyle,
             subtext = getString(R.string.YiliNothingInfo), linkAlias = "nothingStyle"))
+        items.add(uCheck(AppearanceItem.MATERIAL_YOU, "Material You", yiliMaterial,
+            subtext = getString(R.string.YiliMaterialInfo), linkAlias = "yiliMaterial"))
         if (nothingStyle) {
             items.add(uCheck(AppearanceItem.NOTHING_ALL_DOTS, getString(R.string.YiliAllDots), nothingAllDots,
                 subtext = getString(R.string.YiliAllDotsInfo), linkAlias = "nothingAllDots"))
@@ -346,8 +349,24 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
                 }
                 parentLayout.rebuildFragments(REBUILD_FLAG_REBUILD_LAST)
             }
+            AppearanceItem.MATERIAL_YOU -> {
+                toggleBooleanSettingAndRefresh(item) {
+                    if (it) {
+                        nothingStyle = false
+                        com.yiligram.ui.NothingStyle.enabled = false
+                    }
+                    yiliMaterial = it
+                    com.yiligram.ui.NothingStyle.material = it
+                }
+                Theme.refreshThemeColors(true, true)
+                parentLayout.rebuildFragments(REBUILD_FLAG_REBUILD_LAST)
+            }
             AppearanceItem.NOTHING_STYLE -> {
                 toggleBooleanSettingAndRefresh(item) {
+                    if (it) {
+                        yiliMaterial = false
+                        com.yiligram.ui.NothingStyle.material = false
+                    }
                     nothingStyle = it
                     com.yiligram.ui.NothingStyle.enabled = it
                 }

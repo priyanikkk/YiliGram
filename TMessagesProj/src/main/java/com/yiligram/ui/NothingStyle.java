@@ -8,7 +8,7 @@ import org.telegram.ui.ActionBar.ThemeColors;
 
 /** A display-only overlay. Never write these colors to a theme or its accent. */
 public final class NothingStyle {
-    public static volatile boolean enabled, allDots, motion = true;
+    public static volatile boolean material, enabled, allDots, motion = true;
 
     public static boolean full() { return enabled && allDots; }
 
@@ -89,9 +89,30 @@ public final class NothingStyle {
         }
     }
 
+    private static int tone(boolean night, int darkId, int lightId, int dark, int light) {
+        if (android.os.Build.VERSION.SDK_INT >= 31)
+            return android.content.res.Resources.getSystem().getColor(night ? darkId : lightId, null);
+        return night ? dark : light;
+    }
+
     public static int color(int key, int original) {
-        if (!enabled || key < 0 || key >= Palette.roles.length) return original;
+        if ((!enabled && !material) || key < 0 || key >= Palette.roles.length) return original;
         byte type = Palette.roles[key];
+        if (material && !enabled) {
+            boolean night = Theme.isCurrentThemeDark();
+            switch (type) {
+                case BASE: return tone(night, android.R.color.system_neutral1_900, android.R.color.system_neutral1_50, 0xff141218, 0xfff7f2fa);
+                case CARD: return tone(night, android.R.color.system_neutral2_800, android.R.color.system_neutral1_10, 0xff29252e, 0xfffffbfe);
+                case INK: return tone(night, android.R.color.system_neutral1_50, android.R.color.system_neutral1_900, 0xffe6e1e5, 0xff1d1b20);
+                case OUT: return tone(night, android.R.color.system_accent1_800, android.R.color.system_accent1_100, 0xff4f378b, 0xffeaddff);
+                case MUTED: return tone(night, android.R.color.system_neutral2_200, android.R.color.system_neutral2_700, 0xffcac4d0, 0xff49454f);
+                case RED: return tone(night, android.R.color.system_accent1_100, android.R.color.system_accent1_800, 0xffeaddff, 0xff4f378b);
+                case BUTTON: return tone(night, android.R.color.system_accent1_200, android.R.color.system_accent1_600, 0xffd0bcff, 0xff6750a4);
+                case WHITE: return night ? 0xff15111b : Color.WHITE;
+                case CLEAR: return 0;
+                default: return original;
+            }
+        }
         if (type == KEEP) return original;
         if (type == GRAY) {
             int g = (54 * Color.red(original) + 183 * Color.green(original) + 19 * Color.blue(original)) >> 8;
