@@ -288,6 +288,8 @@ var playerMode by IntegerPref(0)
 var tabletMode by IntegerPref(0)
 var tabletLeftFraction by FloatPref(0.35f)
 var useSystemFonts by BooleanPref(true)
+var yiliXperia by BooleanPref(false)
+var nothingOled by BooleanPref(true)
 var yiliMaterial by BooleanPref(false)
 var nothingStyle by BooleanPref(false)
 var nothingAllDots by BooleanPref(false)
@@ -551,6 +553,8 @@ fun loadConfig() {
         TranslatorUtils.ensureTargetLanguageCompatibleWithProvider()
 
         com.yiligram.ui.NothingStyle.allDots = nothingAllDots
+        com.yiligram.ui.NothingStyle.xperia = yiliXperia && !nothingStyle && !yiliMaterial
+        com.yiligram.ui.NothingStyle.oled = nothingOled
         com.yiligram.ui.NothingStyle.motion = nothingMotion
         com.yiligram.ui.NothingStyle.enabled = nothingStyle
         com.yiligram.ui.NothingStyle.material = yiliMaterial && !nothingStyle

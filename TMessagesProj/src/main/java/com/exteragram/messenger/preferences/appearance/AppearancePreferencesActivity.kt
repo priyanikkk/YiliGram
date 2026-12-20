@@ -101,7 +101,10 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         MATERIAL_YOU,
         NOTHING_STYLE,
         NOTHING_ALL_DOTS,
-        NOTHING_MOTION;
+        NOTHING_MOTION,
+        XPERIA,
+        NOTHING_OLED,
+        YILI_LAB;
 
         val id: Int = ordinal + 1
     }
@@ -182,11 +185,17 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
     override fun getTitle(): String = getString(R.string.Appearance)
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+        items.add(uButton(AppearanceItem.YILI_LAB, "YiliGram 0.5.0", R.drawable.menu_edit_appearance,
+            subtext = "Studio · Profile · Arcade · Music · Islands · Store · Atmosphere · Pet · Wrapped · Retro", linkAlias = "yiliLab"))
         items.add(uCheck(AppearanceItem.NOTHING_STYLE, getString(R.string.YiliNothing), nothingStyle,
             subtext = getString(R.string.YiliNothingInfo), linkAlias = "nothingStyle"))
         items.add(uCheck(AppearanceItem.MATERIAL_YOU, "Material You", yiliMaterial,
             subtext = getString(R.string.YiliMaterialInfo), linkAlias = "yiliMaterial"))
+        items.add(uCheck(AppearanceItem.XPERIA, "Xperia Flow", yiliXperia,
+            subtext = getString(R.string.YiliXperiaInfo), linkAlias = "yiliXperia"))
         if (nothingStyle) {
+            items.add(uCheck(AppearanceItem.NOTHING_OLED, getString(R.string.YiliOled), nothingOled,
+                linkAlias = "nothingOled"))
             items.add(uCheck(AppearanceItem.NOTHING_ALL_DOTS, getString(R.string.YiliAllDots), nothingAllDots,
                 subtext = getString(R.string.YiliAllDotsInfo), linkAlias = "nothingAllDots"))
             items.add(uCheck(AppearanceItem.NOTHING_MOTION, getString(R.string.YiliDotMotion), nothingMotion,
@@ -263,6 +272,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         if (item.id <= 0 || item.id > AppearanceItem.entries.size) return
         val clickedItem = AppearanceItem.entries[item.id - 1]
         when (clickedItem) {
+            AppearanceItem.YILI_LAB -> presentFragment(com.yiligram.ui.LabActivity())
             AppearanceItem.SINGLE_CORNER_RADIUS -> {
                 toggleBooleanSettingAndRefresh(item) { singleCornerRadius = it }
                 parentLayout.rebuildFragments(0)
@@ -349,26 +359,22 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
                 }
                 parentLayout.rebuildFragments(REBUILD_FLAG_REBUILD_LAST)
             }
-            AppearanceItem.MATERIAL_YOU -> {
+            AppearanceItem.NOTHING_OLED -> {
                 toggleBooleanSettingAndRefresh(item) {
-                    if (it) {
-                        nothingStyle = false
-                        com.yiligram.ui.NothingStyle.enabled = false
-                    }
-                    yiliMaterial = it
-                    com.yiligram.ui.NothingStyle.material = it
+                    nothingOled = it
+                    com.yiligram.ui.NothingStyle.oled = it
                 }
                 Theme.refreshThemeColors(true, true)
                 parentLayout.rebuildFragments(REBUILD_FLAG_REBUILD_LAST)
             }
-            AppearanceItem.NOTHING_STYLE -> {
-                toggleBooleanSettingAndRefresh(item) {
-                    if (it) {
-                        yiliMaterial = false
-                        com.yiligram.ui.NothingStyle.material = false
-                    }
-                    nothingStyle = it
-                    com.yiligram.ui.NothingStyle.enabled = it
+            AppearanceItem.XPERIA, AppearanceItem.MATERIAL_YOU, AppearanceItem.NOTHING_STYLE -> {
+                toggleBooleanSettingAndRefresh(item) { checked ->
+                    nothingStyle = checked && item.id == AppearanceItem.NOTHING_STYLE.id
+                    yiliMaterial = checked && item.id == AppearanceItem.MATERIAL_YOU.id
+                    yiliXperia = checked && item.id == AppearanceItem.XPERIA.id
+                    com.yiligram.ui.NothingStyle.enabled = nothingStyle
+                    com.yiligram.ui.NothingStyle.material = yiliMaterial
+                    com.yiligram.ui.NothingStyle.xperia = yiliXperia
                 }
                 Theme.refreshThemeColors(true, true)
                 parentLayout.rebuildFragments(REBUILD_FLAG_REBUILD_LAST)

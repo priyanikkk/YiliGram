@@ -1476,7 +1476,9 @@
     <string name="YiliAllDots">Dot lettering everywhere</string>
     <string name="YiliAllDotsInfo">Use dots in messages, lists and controls. Turn off for headings only.</string>
     <string name="YiliDotMotion">Wave and particles</string>
-    <string name="YiliNotes">New Nothing OS typography and motion options. Added numbered YiliGram badges.</string>
+    <string name="YiliNotes">Ten optional modules are available in Appearance → YiliGram 0.5.0. Choose your style, play games and enable the music capsule, pet or local statistics.</string>
+    <string name="YiliXperiaInfo">Blue toolbars, teal accents and wave wallpapers inspired by 2010s Xperia phones</string>
+    <string name="YiliOled">OLED black in dark mode</string>
     <string name="YiliInstall">Install</string>
     <string name="YiliDownload">Download update</string>
     <string name="YiliNews">What’s new</string>

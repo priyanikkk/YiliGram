@@ -8701,7 +8701,7 @@ public class Theme {
         if (chat_msgTextPaint == null) {
             return;
         }
-        chat_msgTextPaint.setTypeface(com.yiligram.ui.NothingStyle.full() ? com.yiligram.ui.NothingStyle.heading() : null);
+        chat_msgTextPaint.setTypeface(com.yiligram.ui.NothingStyle.full() ? com.yiligram.ui.NothingStyle.heading() : com.yiligram.ui.YiliLab.font());
         if (chat_timePaint != null) chat_timePaint.setTypeface(com.yiligram.ui.NothingStyle.full() ? com.yiligram.ui.NothingStyle.heading() : com.yiligram.ui.NothingStyle.enabled ? android.graphics.Typeface.MONOSPACE : null);
 
         if (chat_msgInDrawable != null && !fontsOnly) {

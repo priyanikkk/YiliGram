@@ -286,6 +286,7 @@ public class AndroidUtilities {
     }
 
     public static Typeface regular() {
+        if (com.yiligram.ui.YiliLab.font()!=null) return com.yiligram.ui.YiliLab.font();
         if (com.yiligram.ui.NothingStyle.full()) return com.yiligram.ui.NothingStyle.heading();
         return getTypeface(TYPEFACE_ROBOTO_REGULAR);
     }

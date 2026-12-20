@@ -3126,7 +3126,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             if (!isSearchFieldVisible && !actionModeVisible) {
                 com.yiligram.ui.NothingStyle.drawRail(this, canvas, getWidth(), getHeight() - extraHeight, yiliWaveStart);
             }
-        } else if (!fireworks && !isSearchFieldVisible && !actionModeVisible && !titleOverlayShown
+        } else if (!com.yiligram.ui.NothingStyle.xperia && !fireworks && !isSearchFieldVisible && !actionModeVisible && !titleOverlayShown
                 && (ExteraConfig.getYiliSnow() || ExteraConfig.getYiliLights())) {
             if (winterHeader == null) winterHeader = new com.yiligram.ui.WinterHeader();
             winterHeader.draw(this, canvas, getHeight() - extraHeight, getCurrentActionBarHeight());

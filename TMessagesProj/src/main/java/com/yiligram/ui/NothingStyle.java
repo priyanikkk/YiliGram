@@ -8,8 +8,9 @@ import org.telegram.ui.ActionBar.ThemeColors;
 
 /** A display-only overlay. Never write these colors to a theme or its accent. */
 public final class NothingStyle {
-    public static volatile boolean material, enabled, allDots, motion = true;
+    public static volatile boolean xperia, oled = true, material, enabled, allDots, motion = true;
 
+    public static boolean active() { return enabled || material || xperia; }
     public static boolean full() { return enabled && allDots; }
 
     // Include plain Android labels created outside Telegram's shared font helpers.
@@ -38,6 +39,8 @@ public final class NothingStyle {
     private static final Paint rail = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public static Typeface heading() {
+        if (YiliLab.font()!=null) return YiliLab.font();
+        if (xperia) return XperiaFlow.title;
         if (!enabled) return AndroidUtilities.bold();
         if (dots == null) dots = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), "fonts/yili_dots.ttf");
         return dots;
@@ -96,8 +99,32 @@ public final class NothingStyle {
     }
 
     public static int color(int key, int original) {
-        if ((!enabled && !material) || key < 0 || key >= Palette.roles.length) return original;
+        return YiliLab.tint(key,baseColor(key,original));
+    }
+
+    private static int baseColor(int key, int original) {
+        if (!active() || key < 0 || key >= Palette.roles.length) return original;
         byte type = Palette.roles[key];
+        if (xperia) {
+            boolean night = Theme.isCurrentThemeDark();
+            if (key == Theme.key_actionBarDefault) return night ? 0xff102f50 : 0xff145ba1;
+            if (key == Theme.key_actionBarDefaultTitle || key == Theme.key_actionBarDefaultIcon ||
+                key == Theme.key_actionBarDefaultSearch) return Color.WHITE;
+            if (key == Theme.key_actionBarDefaultSubtitle || key == Theme.key_actionBarDefaultSearchPlaceholder)
+                return 0xffd5efff;
+            switch (type) {
+                case BASE: return night ? 0xff091724 : 0xffe8eef3;
+                case CARD: return night ? 0xff172c3c : Color.WHITE;
+                case OUT: return night ? 0xff124b55 : 0xffccf2ed;
+                case INK: return night ? 0xfff0f8ff : 0xff132b40;
+                case MUTED: return night ? 0xffbdd3de : 0xff49606e;
+                case BUTTON: return 0xff00796e;
+                case RED: return night ? 0xff77e8df : 0xff005a95;
+                case WHITE: return Color.WHITE;
+                case CLEAR: return 0;
+                default: return original;
+            }
+        }
         if (material && !enabled) {
             boolean night = Theme.isCurrentThemeDark();
             switch (type) {
@@ -120,8 +147,8 @@ public final class NothingStyle {
         }
         boolean dark = Theme.isCurrentThemeDark();
         switch (type) {
-            case BASE: return dark ? 0xff080808 : 0xffececea;
-            case CARD: return dark ? 0xff1b1b1b : 0xfffafaf8;
+            case BASE: return dark ? (oled ? Color.BLACK : 0xff080808) : 0xffececea;
+            case CARD: return dark ? (oled ? 0xff121212 : 0xff1b1b1b) : 0xfffafaf8;
             case INK: return dark ? 0xfff6f6f3 : 0xff131313;
             case MUTED: return dark ? 0xffbcbcb9 : 0xff555552;
             case OUT: return dark ? 0xff383838 : 0xffdededc;
@@ -135,8 +162,13 @@ public final class NothingStyle {
 
     public static void wallpaper(Canvas canvas, int width, int height) {
         boolean dark = Theme.isCurrentThemeDark();
-        int step = AndroidUtilities.dp(16);
-        int color = dark ? 0xff363636 : 0xffc7c7c4;
+        if (width <= 0 || height <= 0) return;
+        if (xperia) {
+            XperiaFlow.draw(canvas, width, height, dark);
+            return;
+        }
+        int step = Math.max(1, AndroidUtilities.dp(16));
+        int color = dark ? (oled ? 0xff242424 : 0xff363636) : 0xffc7c7c4;
         if (pattern == null || step != tileSize || color != tileColor) {
             tileSize = step;
             tileColor = color;
@@ -146,24 +178,29 @@ public final class NothingStyle {
             new Canvas(tile).drawCircle(step/2f, step/2f, step/16f, pattern);
             pattern.setShader(new BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
         }
-        canvas.drawColor(dark ? 0xff090909 : 0xffefefec);
+        canvas.drawColor(dark ? (oled ? Color.BLACK : 0xff090909) : 0xffefefec);
         canvas.drawRect(0,0,width,height,pattern);
     }
 
     public static void drawRail(android.view.View view, Canvas c, int width, int bottom, long since) {
         long dt = android.os.SystemClock.uptimeMillis() - since;
-        boolean active = dt < 1800 && animate() && view.isShown();
-        float wave = active ? (width + 120) * (dt / 1800f) - 60 : -1000;
-        float step = AndroidUtilities.dp(7);
-        rail.setColor(Theme.isCurrentThemeDark() ? 0x55ffffff : 0x44000000);
-        for (float x=step; x<width-step; x+=step) {
-            if (x >= width - 5*step) rail.setColor(0xffe5362d);
-            float power = Math.max(0, 1 - Math.abs(wave-x)/(step*6));
-            int old = rail.getColor();
-            if (power > 0) rail.setColor(Color.argb((int)(255 * power),232,46,36));
-            c.drawCircle(x,bottom-step/2,step*(.14f+.21f*power),rail);
-            rail.setColor(old);
+        boolean active = dt >= 0 && dt < 1600 && animate() && view.isShown();
+        float step = Math.max(1, AndroidUtilities.dp(6));
+        float wave = active ? (width/2f + step*8) * (dt/1600f) : -step*10;
+        int base = Theme.isCurrentThemeDark() ? 0x66ffffff : 0x55000000;
+        float center = width*.5f;
+        for (int i=0; i*step < center-step; i++) {
+            if (i%10 == 9) continue;
+            float distance = i*step;
+            float power = Math.max(0, 1-Math.abs(wave-distance)/(step*5));
+            float r = step*(.16f+.09f*power);
+            float top = bottom-step*(.65f+.85f*power);
+            rail.setColor(i<2 ? 0xffec3025 : power>0 ? Color.argb(95+(int)(160*power),235,45,36) : base);
+            for (int side=i==0?1:-1;side<=1;side+=2) {
+                float x=center+side*distance;
+                c.drawRoundRect(x-r,top-r,x+r,bottom-step*.65f+r,r,r,rail);
+            }
         }
-        if (active) view.postInvalidateDelayed(25);
+        if (active) view.postInvalidateOnAnimation();
     }
 }

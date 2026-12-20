@@ -169,7 +169,7 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
 
         @Override
         protected void onDraw(Canvas canvas) {
-            if (com.yiligram.ui.NothingStyle.enabled && !skipBackgroundDrawing
+            if ((com.yiligram.ui.NothingStyle.enabled || com.yiligram.ui.NothingStyle.xperia) && !skipBackgroundDrawing
                     && SizeNotifierFrameLayout.this instanceof org.telegram.ui.ChatActivity.ChatActivityFragmentView) {
                 com.yiligram.ui.NothingStyle.wallpaper(canvas, getWidth(), getHeight());
                 return;

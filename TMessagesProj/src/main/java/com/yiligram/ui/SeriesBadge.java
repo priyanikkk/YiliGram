@@ -29,6 +29,7 @@ public final class SeriesBadge extends Drawable {
     private final boolean large;
     private final RectF disk;
     private final Shader rim, enamel;
+    private long nextFrame;
     private int opacity = 255;
 
     public SeriesBadge(View view, String number, boolean compact) {
@@ -42,7 +43,9 @@ public final class SeriesBadge extends Drawable {
         size = dp(diameter);
         if (photo == null) {
             try (java.io.InputStream in = view.getContext().getAssets().open("yili_cat.png")) {
-                photo = BitmapFactory.decodeStream(in);
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inSampleSize = 2;
+                photo = BitmapFactory.decodeStream(in, null, options);
             } catch (java.io.IOException ignored) {}
         }
         float r = size*.46f;
@@ -74,7 +77,7 @@ public final class SeriesBadge extends Drawable {
         boolean front = angle<90 || angle>270;
         canvas.save();
         canvas.translate(getBounds().exactCenterX(),getBounds().exactCenterY());
-        int layers = large ? 28 : 3;
+        int layers = large ? 16 : 3;
         paint.setAlpha(opacity);
         paint.setShader(rim);
         for (int i=-layers; i<=layers; i++) {
@@ -106,10 +109,15 @@ public final class SeriesBadge extends Drawable {
             canvas.restore();
         }
         canvas.restore();
-        if (motion) view.postInvalidateDelayed(t<1 ? 33 : Math.max(34,(long)((1-phase)*6000)));
+        // The large badge shares the star field clock. Coalesce redraws during scrolling.
+        if (!large && motion && now >= nextFrame) {
+            long delay = t<1 ? 33 : Math.max(34,(long)((1-phase)*6000));
+            nextFrame = now + delay - 2;
+            view.postInvalidateDelayed(delay);
+        }
     }
 
-    private final Rect crop = new Rect(111,38,917,844);
+    private final Rect crop = new Rect(55,19,458,422);
     private final Path clip = new Path();
     private Path circle() {
         if (clip.isEmpty()) clip.addOval(disk, Path.Direction.CW);
@@ -148,7 +156,7 @@ public final class SeriesBadge extends Drawable {
                 }
                 c.translate((getWidth()-coin.size)/2f,(getHeight()-coin.size)/2f);
                 coin.draw(c);
-                if (animate && isShown() && hasWindowFocus()) postInvalidateDelayed(50);
+                if (animate && isShown() && hasWindowFocus()) postInvalidateDelayed(33);
             }
         };
         body.addView(stage,-1,dp(212));

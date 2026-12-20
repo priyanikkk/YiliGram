@@ -5543,6 +5543,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             protected void dispatchDraw(Canvas canvas) {
+                if (userId == getUserConfig().getClientUserId()) com.yiligram.ui.YiliLab.profile(canvas,this,true);
                 super.dispatchDraw(canvas);
                 if (transitionTitleText != null) {
                     canvas.save();
@@ -5663,6 +5664,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             @Override
             protected void dispatchDraw(Canvas canvas) {
                 super.dispatchDraw(canvas);
+                if (userId == getUserConfig().getClientUserId()) com.yiligram.ui.YiliLab.profile(canvas,this,false);
                 if (animatedEmojiDrawable != null && animatedEmojiDrawable.getImageReceiver() != null) {
                     animatedEmojiDrawable.getImageReceiver().startAnimation();
                 }
@@ -5946,6 +5948,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         nameTextView.setFocusable(true);
         nameTextView.setEllipsizeByGradient(true);
         nameTextView.setLongClickable(true);
+        if (userId == getUserConfig().getClientUserId()) com.yiligram.ui.YiliLab.entrance(nameTextView);
         avatarContainer2.addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 109, -6, 0, 0));
 
         onlineTextView = new AnimatedClickableSmallTextView(context) {
