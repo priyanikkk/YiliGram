@@ -3122,7 +3122,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
 
-        if (com.yiligram.ui.NothingStyle.enabled) {
+        if (com.yiligram.ui.Aero.on) {
+            com.yiligram.ui.Aero.bar(canvas,getWidth(),getHeight()-extraHeight);
+        } else if (com.yiligram.ui.NothingStyle.enabled) {
             if (!isSearchFieldVisible && !actionModeVisible) {
                 com.yiligram.ui.NothingStyle.drawRail(this, canvas, getWidth(), getHeight() - extraHeight, yiliWaveStart);
             }

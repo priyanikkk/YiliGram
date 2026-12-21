@@ -4076,6 +4076,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     @SuppressLint("DrawAllocation")
     @Override
     protected void onDraw(Canvas canvas) {
+        if (com.yiligram.ui.Aero.on) com.yiligram.ui.Aero.row(canvas,getWidth(),getHeight());
         if (currentDialogId == 0 && customDialog == null) {
             return;
         }

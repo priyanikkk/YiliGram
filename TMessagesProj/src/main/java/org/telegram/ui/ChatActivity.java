@@ -24809,6 +24809,7 @@ public class ChatActivity extends BaseFragment implements
                 scheduleNowDialog = null;
             }
             processDeletedMessages(markAsDeletedMessages, channelId, sent, !movedToScheduled);
+            if (!scheduled && chatAdapter!=null) chatAdapter.refreshDeletedTexts();
             if (movedToScheduled && chatMode != ChatActivity.MODE_SCHEDULED) {
                 getMessagesController().forceNoReload(dialog_id, ChatActivity.MODE_SCHEDULED);
                 openScheduledMessages(scheduledMessageId, true);
@@ -32460,6 +32461,7 @@ public class ChatActivity extends BaseFragment implements
     public void onResume() {
         super.onResume();
         ChatScreenshotExportBridge.onChatResumed(this);
+        if (chatListView!=null && chatAdapter!=null) chatAdapter.refreshDeletedTexts();
         if (quickAttachOnResume != null) {
             Runnable action = quickAttachOnResume;
             quickAttachOnResume = null;
@@ -40525,8 +40527,19 @@ public class ChatActivity extends BaseFragment implements
             return UserObject.isBotForumWithEditableTopics(currentUser) && getTopicId() == 0 && !hasSendingMessagesInBotForum && chatMode == 0;
         }
 
+        private int deletedRow=-5;
+        private ArrayList<String> deletedTexts=new ArrayList<>();
+        private void refreshDeletedTexts() {
+            if(chatMode!=MODE_DEFAULT||isFeedSearch()||isThreadChat()||currentEncryptedChat!=null)return;
+            ArrayList<String> next=com.yiligram.ui.Ghost.rows(currentAccount,dialog_id);
+            if(!next.equals(deletedTexts)){
+                deletedTexts=next;
+                notifyDataSetChanged(false);
+            }
+        }
         private void updateRowsInternal() {
             rowCount = 0;
+            deletedRow=(!isFrozen&&!isFiltered&&!deletedTexts.isEmpty())?rowCount++:-5;
             final ArrayList<MessageObject> messages;
             if (isFrozen) {
                 messages = frozenMessages;
@@ -40626,6 +40639,7 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public long getItemId(int position) {
+            if (position==deletedRow) return Long.MIN_VALUE+512;
             if (isClearingHistory()) {
                 if (position == botInfoEmptyRow) {
                     return 1;
@@ -40666,6 +40680,7 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+            if(viewType==5512) return new RecyclerListView.Holder(new com.yiligram.ui.Ghost.DeletedCell(parent.getContext()));
             View view = null;
             if (viewType == 0) {
                 view = new ChatMessageCell(mContext, currentAccount, true, sharedResources, themeDelegate);
@@ -41060,6 +41075,10 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
+            if(position==deletedRow){
+                ((com.yiligram.ui.Ghost.DeletedCell)holder.itemView).bind(deletedTexts);
+                return;
+            }
             if (position == botInfoRow || position == botInfoEmptyRow) {
                 BotHelpCell helpView = (BotHelpCell) holder.itemView;
                 if (UserObject.isReplyUser(currentUser)) {
@@ -41712,6 +41731,7 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public int getItemViewType(int position) {
+            if (position==deletedRow) return 5512;
             if (isClearingHistory()) {
                 if (position == botInfoEmptyRow) {
                     return 3;

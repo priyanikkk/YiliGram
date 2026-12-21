@@ -442,6 +442,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     @Override
     protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
         if (child == avatarImageView) {
+            if (com.yiligram.ui.Aero.on) {
+                float pad = dp(2);
+                com.yiligram.ui.Aero.pane(canvas,child.getX()-pad,child.getY()-pad,
+                        child.getX()+child.getWidth()+pad,child.getY()+child.getHeight()+pad,child.getHeight(),5);
+            }
             final boolean hasTimer = timeItem != null && timeItem.getVisibility() == VISIBLE;
             final boolean hasCommunity = communityItem != null && communityItem.getVisibility() == VISIBLE;
             if (hasTimer || hasCommunity) {

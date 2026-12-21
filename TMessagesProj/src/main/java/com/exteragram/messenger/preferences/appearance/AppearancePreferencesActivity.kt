@@ -103,7 +103,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         NOTHING_ALL_DOTS,
         NOTHING_MOTION,
         XPERIA,
-        NOTHING_OLED;
+        NOTHING_OLED, AERO, MEADOW;
 
         val id: Int = ordinal + 1
     }
@@ -184,6 +184,9 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
     override fun getTitle(): String = getString(R.string.Appearance)
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+        items.add(uCheck(AppearanceItem.AERO, "Frutiger Aero", yiliAero,
+            subtext = getString(R.string.YiliAeroInfo), linkAlias = "yiliAero"))
+        if (yiliAero) items.add(uCheck(AppearanceItem.MEADOW, getString(R.string.YiliMeadow), yiliMeadow, linkAlias = "yiliMeadow"))
         items.add(uCheck(AppearanceItem.NOTHING_STYLE, getString(R.string.YiliNothing), nothingStyle,
             subtext = getString(R.string.YiliNothingInfo), linkAlias = "nothingStyle"))
         items.add(uCheck(AppearanceItem.MATERIAL_YOU, "Material You", yiliMaterial,
@@ -241,7 +244,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asCustom(AppearanceItem.FAB_SHAPE.id, fabShapeCell).setLinkAlias("fabShape", this))
         items.add(uCheck(AppearanceItem.USE_SYSTEM_FONTS, getString(R.string.UseSystemFonts), useSystemFonts, linkAlias = "useSystemFonts"))
         items.add(uCheck(AppearanceItem.USE_SYSTEM_EMOJI, getString(R.string.UseSystemEmoji), SharedConfig.useSystemEmoji, linkAlias = "useSystemEmoji"))
-        if (!yiliMaterial && !yiliXperia) md3Styles.fill(items)
+        if (!yiliMaterial && !yiliXperia && !yiliAero) md3Styles.fill(items)
         items.add(uCheck(AppearanceItem.YILI_TEXT_ANIMATION, getString(R.string.YiliTextAnimation), yiliTextAnimation, linkAlias = "yiliTextAnimation"))
         items.add(uCheck(AppearanceItem.YILI_SNOW, getString(R.string.YiliSnow), yiliSnow, linkAlias = "yiliSnow"))
         items.add(uCheck(AppearanceItem.YILI_LIGHTS, getString(R.string.YiliLights), yiliLights, linkAlias = "yiliLights"))
@@ -363,8 +366,17 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
                 com.yiligram.ui.NothingStyle.refresh(parentActivity)
                 parentLayout.rebuildFragments(REBUILD_FLAG_REBUILD_LAST)
             }
-            AppearanceItem.XPERIA, AppearanceItem.MATERIAL_YOU, AppearanceItem.NOTHING_STYLE -> {
+            AppearanceItem.MEADOW -> {
+                toggleBooleanSettingAndRefresh(item) {
+                    yiliMeadow = it
+                    com.yiligram.ui.Aero.configure(yiliAero,it)
+                }
+                parentLayout.rebuildFragments(REBUILD_FLAG_REBUILD_LAST)
+            }
+            AppearanceItem.AERO, AppearanceItem.XPERIA, AppearanceItem.MATERIAL_YOU, AppearanceItem.NOTHING_STYLE -> {
                 toggleBooleanSettingAndRefresh(item) { checked ->
+                    yiliAero = checked && item.id == AppearanceItem.AERO.id
+                    com.yiligram.ui.Aero.configure(yiliAero,yiliMeadow)
                     nothingStyle = checked && item.id == AppearanceItem.NOTHING_STYLE.id
                     yiliMaterial = checked && item.id == AppearanceItem.MATERIAL_YOU.id
                     yiliXperia = checked && item.id == AppearanceItem.XPERIA.id

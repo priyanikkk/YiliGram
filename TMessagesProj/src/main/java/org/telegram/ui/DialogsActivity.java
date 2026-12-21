@@ -1856,6 +1856,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public void onDraw(Canvas canvas) {
+            if (com.yiligram.ui.Aero.on) com.yiligram.ui.Aero.wallpaper(canvas,getWidth(),getHeight());
             if (parentPage.pullForegroundDrawable != null && viewOffset != 0) {
                 int pTop = getPaddingTop();
                 if (pTop != 0) {

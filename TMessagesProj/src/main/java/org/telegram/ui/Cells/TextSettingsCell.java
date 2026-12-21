@@ -319,6 +319,7 @@ public class TextSettingsCell extends FrameLayout {
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        if (com.yiligram.ui.Aero.on) com.yiligram.ui.Aero.row(canvas,getWidth(),getHeight());
         if (drawLoading || drawLoadingProgress != 0) {
             if (paint == null) {
                 paint = new Paint(Paint.ANTI_ALIAS_FLAG);

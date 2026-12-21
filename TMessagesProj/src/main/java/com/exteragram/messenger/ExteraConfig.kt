@@ -265,35 +265,35 @@ var sectionsSeparatedHeaders: Boolean
     }
 private var newLoadingStyleSaved by BooleanPref(true, "newLoadingStyle")
 var newLoadingStyle: Boolean
-    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newLoadingStyleSaved)
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.Aero.on && !com.yiligram.ui.NothingStyle.xperia && newLoadingStyleSaved)
     set(value) { newLoadingStyleSaved = value }
 private var newSliderStyleSaved by BooleanPref(true, "newSliderStyle")
 var newSliderStyle: Boolean
-    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newSliderStyleSaved)
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.Aero.on && !com.yiligram.ui.NothingStyle.xperia && newSliderStyleSaved)
     set(value) { newSliderStyleSaved = value }
 private var newSwitchStyleSaved by BooleanPref(true, "newSwitchStyle")
 var newSwitchStyle: Boolean
-    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newSwitchStyleSaved)
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.Aero.on && !com.yiligram.ui.NothingStyle.xperia && newSwitchStyleSaved)
     set(value) { newSwitchStyleSaved = value }
 private var newChatHeaderStyleSaved by BooleanPref(false, "newChatHeaderStyle")
 var newChatHeaderStyle: Boolean
-    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newChatHeaderStyleSaved)
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.Aero.on && !com.yiligram.ui.NothingStyle.xperia && newChatHeaderStyleSaved)
     set(value) { newChatHeaderStyleSaved = value }
 private var newNavigationBarStyleSaved by BooleanPref(false, "newNavigationBarStyle")
 var newNavigationBarStyle: Boolean
-    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newNavigationBarStyleSaved)
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.Aero.on && !com.yiligram.ui.NothingStyle.xperia && newNavigationBarStyleSaved)
     set(value) { newNavigationBarStyleSaved = value }
 private var newFabStyleSaved by BooleanPref(false, "newFabStyle")
 var newFabStyle: Boolean
-    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newFabStyleSaved)
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.Aero.on && !com.yiligram.ui.NothingStyle.xperia && newFabStyleSaved)
     set(value) { newFabStyleSaved = value }
 private var newProfileActionsStyleSaved by BooleanPref(false, "newProfileActionsStyle")
 var newProfileActionsStyle: Boolean
-    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newProfileActionsStyleSaved)
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.Aero.on && !com.yiligram.ui.NothingStyle.xperia && newProfileActionsStyleSaved)
     set(value) { newProfileActionsStyleSaved = value }
 private var newPlayerStyleSaved by BooleanPref(false, "newPlayerStyle")
 var newPlayerStyle: Boolean
-    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newPlayerStyleSaved)
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.Aero.on && !com.yiligram.ui.NothingStyle.xperia && newPlayerStyleSaved)
     set(value) { newPlayerStyleSaved = value }
 var playerCoverColors by BooleanPref(false)
 var playerMiniCoverColors by BooleanPref(false)
@@ -312,6 +312,8 @@ var playerMode by IntegerPref(0)
 var tabletMode by IntegerPref(0)
 var tabletLeftFraction by FloatPref(0.35f)
 var useSystemFonts by BooleanPref(true)
+var yiliAero by BooleanPref(false)
+var yiliMeadow by BooleanPref(false)
 var yiliXperia by BooleanPref(false)
 var nothingOled by BooleanPref(true)
 var yiliMaterial by BooleanPref(false)
@@ -582,6 +584,7 @@ fun loadConfig() {
         com.yiligram.ui.NothingStyle.motion = nothingMotion
         com.yiligram.ui.NothingStyle.enabled = nothingStyle
         com.yiligram.ui.NothingStyle.material = yiliMaterial && !nothingStyle
+        com.yiligram.ui.Aero.configure(yiliAero && !yiliMaterial && !yiliXperia && !nothingStyle,yiliMeadow)
         configLoaded = true
     }
 }

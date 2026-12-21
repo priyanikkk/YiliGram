@@ -414,6 +414,16 @@ public class MessagesController extends BaseController implements NotificationCe
 
     private long lastStatusUpdateTime;
     private int statusRequest;
+    public void refreshGhostPresence() {
+        Utilities.stageQueue.postRunnable(() -> {
+            if (statusRequest != 0) getConnectionsManager().cancelRequest(statusRequest,true);
+            statusRequest=0;
+            statusSettingState=0;
+            offlineSent=false;
+            lastStatusUpdateTime=0;
+        });
+    }
+
     private int statusSettingState;
     private boolean offlineSent;
     private String uploadingAvatar;
@@ -10656,7 +10666,7 @@ public class MessagesController extends BaseController implements NotificationCe
         checkReadTasks();
 
         if (getUserConfig().isClientActivated()) {
-            if (!ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
+            if (!com.yiligram.ui.Ghost.enabled(currentAccount,3) && !ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
                 if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
                     if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
                         statusSettingState = 1;
@@ -10692,6 +10702,11 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (error == null) {
                         offlineSent = true;
                     } else {
+                        if (com.yiligram.ui.Ghost.enabled(currentAccount,3)) {
+                            Utilities.stageQueue.postRunnable(() -> {
+                                if (statusSettingState==2 && !offlineSent && statusRequest==0) statusSettingState=0;
+                            },15000);
+                        }
                         if (lastStatusUpdateTime != 0) {
                             lastStatusUpdateTime += 5000;
                         }
@@ -14619,7 +14634,6 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMessageContentAsRead(MessageObject messageObject) {
-        if (!messageObject.isSecretMedia() && com.yiligram.ui.Ghost.unread(currentAccount, messageObject.getDialogId())) return;
         if (messageObject.scheduled) {
             return;
         }
@@ -14631,6 +14645,7 @@ public class MessagesController extends BaseController implements NotificationCe
         long dialogId = messageObject.getDialogId();
         getMessagesStorage().markMessagesContentAsRead(dialogId, arrayList, 0, 0);
         getNotificationCenter().postNotificationName(NotificationCenter.messagesReadContent, dialogId, arrayList);
+        if (!messageObject.isSecretMedia() && com.yiligram.ui.Ghost.unread(currentAccount, messageObject.getDialogId())) return;
         if (messageObject.getId() < 0) {
             markMessageAsRead(messageObject.getDialogId(), messageObject.messageOwner.random_id, Integer.MIN_VALUE);
         } else {
@@ -14658,8 +14673,8 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMentionMessageAsRead(int mid, long channelId, long did) {
-        if (com.yiligram.ui.Ghost.unread(currentAccount, did)) return;
         getMessagesStorage().markMentionMessageAsRead(did, mid, did);
+        if (com.yiligram.ui.Ghost.unread(currentAccount, did)) return;
         if (channelId != 0) {
             TLRPC.TL_channels_readMessageContents req = new TLRPC.TL_channels_readMessageContents();
             req.channel = getInputChannel(channelId);
@@ -14889,11 +14904,11 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMentionsAsRead(long dialogId, long topicId) {
-        if (com.yiligram.ui.Ghost.unread(currentAccount, dialogId)) return;
         if (DialogObject.isEncryptedDialog(dialogId) || dialogId == getUserConfig().getClientUserId()) {
             return;
         }
         getMessagesStorage().resetMentionsCount(dialogId, topicId, 0);
+        if (com.yiligram.ui.Ghost.unread(currentAccount, dialogId)) return;
         TLRPC.TL_messages_readMentions req = new TLRPC.TL_messages_readMentions();
         req.peer = getInputPeer(dialogId);
         if (topicId != 0) {
@@ -14904,7 +14919,6 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markDialogAsRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount) {
-        if (com.yiligram.ui.Ghost.unread(currentAccount, dialogId)) return;
         boolean createReadTask;
 
         if (threadId != 0) {
@@ -15026,7 +15040,7 @@ public class MessagesController extends BaseController implements NotificationCe
             monoForumPeerId = 0;
         }
 
-        if (createReadTask) {
+        if (createReadTask && !com.yiligram.ui.Ghost.unread(currentAccount, dialogId)) {
             Utilities.stageQueue.postRunnable(() -> {
                 ReadTask currentReadTask;
                 if (threadId != 0) {

@@ -261,6 +261,8 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
             contentClipPath.addRoundRect(contentClipRect, contentClipRadius, contentClipRadius, Path.Direction.CW);
             canvas.clipPath(contentClipPath);
         }
+        if (com.yiligram.ui.Aero.on) com.yiligram.ui.Aero.pane(canvas,getPaddingLeft(),getPaddingTop(),
+            getWidth()-getPaddingRight(),getHeight()-getPaddingBottom(),dp(12),1);
         super.dispatchDraw(canvas);
         canvas.restore();
     }

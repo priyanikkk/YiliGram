@@ -384,6 +384,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
+        if (com.yiligram.ui.Aero.on) com.yiligram.ui.Aero.pane(canvas,1,1,getWidth()-1,getHeight()-1,getHeight()/2f,3);
         if (drawCustomSelector) {
             final float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
             final float sWidth = getInterpolatedWidthByX(x, this);

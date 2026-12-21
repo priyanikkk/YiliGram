@@ -1731,6 +1731,7 @@ public class FilterTabsView extends FrameLayout {
     protected void dispatchDraw(@NonNull Canvas canvas) {
         canvas.save();
         canvas.clipPath(clipPath);
+        if (com.yiligram.ui.Aero.on) com.yiligram.ui.Aero.pane(canvas,0,0,getWidth(),getHeight(),getHeight()/2f,3);
         super.dispatchDraw(canvas);
         canvas.restore();
     }

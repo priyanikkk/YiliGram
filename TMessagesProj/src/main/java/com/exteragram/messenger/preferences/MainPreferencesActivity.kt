@@ -103,7 +103,7 @@ class MainPreferencesActivity : BasePreferencesActivity() {
                     .setNegativeButton("GitHub") { _, _ -> Browser.openUrl(activity, "https://github.com/exteraSquad/exteraGram") }
                     .create())
             }
-            PreferenceItem.GHOST -> parentActivity?.let { com.yiligram.ui.Ghost.show(it, currentAccount) }
+            PreferenceItem.GHOST -> presentFragment(GhostPreferencesActivity())
             PreferenceItem.YILI_UPDATES -> (parentActivity as? LaunchActivity)?.checkAppUpdate(true)
             PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, "https://github.com/priyanikkk/YiliGram")
         }

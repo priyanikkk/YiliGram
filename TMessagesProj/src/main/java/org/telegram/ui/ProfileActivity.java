@@ -1485,6 +1485,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     backgroundPaint.setAlpha((int) (0xFF * progressToGradient));
                     canvas.drawRect(0, 0, getMeasuredWidth(), y1, backgroundPaint);
                 }
+                if (com.yiligram.ui.Aero.on && y1 > 0) {
+                    canvas.save();
+                    canvas.clipRect(0,0,getMeasuredWidth(),y1);
+                    com.yiligram.ui.Aero.wallpaper(canvas,getMeasuredWidth(),y1);
+                    canvas.drawColor(0x63003c65);
+                    canvas.restore();
+                }
                 if (hasEmoji && !capturing) {
                     final float loadedScale = emojiLoadedT.set(isEmojiLoaded());
                     boolean shoudIgnore = openAnimationInProgress && playProfileAnimation == 2;

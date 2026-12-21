@@ -618,7 +618,7 @@ public class MessageDrawable extends Drawable {
             return;
         }
         Rect bounds = getBounds();
-        if (!shouldRemoveMessageTail() && paintToUse == null && paint.getStyle() == Paint.Style.FILL && gradientShader == null && overrideRoundRadius == 0 && overrideRounding <= 0) {
+        if (!com.yiligram.ui.Aero.on && !shouldRemoveMessageTail() && paintToUse == null && paint.getStyle() == Paint.Style.FILL && gradientShader == null && overrideRoundRadius == 0 && overrideRounding <= 0) {
             Drawable background = getBackgroundDrawable();
             if (background != null) {
                 background.setBounds(bounds);
@@ -676,6 +676,10 @@ public class MessageDrawable extends Drawable {
             generatePath(path, bounds, padding, rad, smallRad, nearRad, top, drawFullBottom, drawFullTop, paintToUse != null);
         }
 
+        if (com.yiligram.ui.Aero.on && paintToUse == null && overrideColor == null && paint.getStyle() == Paint.Style.FILL) {
+            com.yiligram.ui.Aero.bubble(canvas,path,bounds,isOut,isSelected,alpha);
+            return;
+        }
         if (paintToUse == null && gradientShader == null) {
             if (overrideColor != null) {
                 colorAlpha = Color.alpha(overrideColor);

@@ -1,7 +1,6 @@
 package com.yiligram.ui;
 
-import android.app.Activity;
-import android.app.AlertDialog;
+import org.telegram.ui.ActionBar.Theme;
 import android.content.SharedPreferences;
 import android.widget.*;
 import java.util.*;
@@ -12,7 +11,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 public final class Ghost {
     private static SharedPreferences prefs(){return ApplicationLoader.applicationContext.getSharedPreferences("yili_privacy",0);}
     private static String key(int account,int option){return UserConfig.getInstance(account).getClientUserId()+"."+option;}
-    private static boolean enabled(int account,int option){return prefs().getBoolean(key(account,option),false);}
+    public static boolean enabled(int account,int option){return prefs().getBoolean(key(account,option),false);}
     public static boolean unread(int account,long dialog){
         return dialog!=0&&!DialogObject.isEncryptedDialog(dialog)&&enabled(account,0);
     }
@@ -54,43 +53,44 @@ public final class Ghost {
             }
         }
     }
-    private static void history(Activity a,int account){
-        if(SharedConfig.appLocked||SharedConfig.isWaitingForPasscodeEnter)return;
-        List<Entry> items=new ArrayList<>();
-        synchronized(Ghost.class){Log l=logs.get(account);if(l!=null)items.addAll(l.removed);}
-        MessagesController mc=MessagesController.getInstance(account);
-        ArrayList<String> rows=new ArrayList<>();
-        for(Entry item:items){
-            if(mc.isPeerNoForwards(item.dialog))continue;
-            TLRPC.Chat chat=item.dialog<0?mc.getChat(-item.dialog):null;
-            TLRPC.User user=item.dialog>0?mc.getUser(item.dialog):null;
-            String name=chat!=null?chat.title:user!=null?UserObject.getUserName(user):"Чат";
-            rows.add(name+"\n"+item.text);
-        }
-        AlertDialog.Builder b=new AlertDialog.Builder(a).setTitle("Удалённые сообщения").setPositiveButton("Закрыть",null);
-        if(rows.isEmpty())b.setMessage("В этом сеансе удалённых сообщений пока нет.");
-        else b.setItems(rows.toArray(new String[0]),null).setNeutralButton("Очистить",(d,i)->clear(account));
-        b.show();
+    public static void set(int account,int option,boolean value){
+        prefs().edit().putBoolean(key(account,option),value).apply();
+        if(option==2&&!value)clear(account);
+        if(option==3)MessagesController.getInstance(account).refreshGhostPresence();
     }
-    public static void show(Activity a,int account){
-        LinearLayout body=new LinearLayout(a);body.setOrientation(1);body.setPadding(dp(20),dp(10),dp(20),dp(16));
-        String[] titles={"Не отмечать прочитанным","Скрыть набор текста","Журнал удалённых сообщений"};
-        String[] hints={"В обычных чатах. Непрочитанные могут остаться в списке. Другое устройство может отправить отметку.",
-            "Также скрывает индикатор записи и отправки файлов. Статус «в сети» не меняется.",
-            "В памяти этого сеанса хранятся до 500 новых входящих текстов и до 100 удалённых. Без секретных чатов, защищённых и исчезающих сообщений. Выключение очищает журнал."};
-        Button open=new Button(a);open.setText("Открыть журнал");open.setEnabled(enabled(account,2));
-        for(int i=0;i<3;i++){
-            int index=i;
-            Switch toggle=new Switch(a);toggle.setText(titles[i]);toggle.setChecked(enabled(account,i));
-            toggle.setMinHeight(dp(52));toggle.setTextSize(16);body.addView(toggle,-1,-2);
-            TextView hint=new TextView(a);hint.setText(hints[i]);hint.setTextSize(14);hint.setPadding(0,0,0,dp(9));body.addView(hint);
-            toggle.setOnCheckedChangeListener((v,checked)->{
-                prefs().edit().putBoolean(key(account,index),checked).apply();
-                if(index==2){open.setEnabled(checked);if(!checked)clear(account);}
+    public static synchronized ArrayList<String> rows(int account,long dialog){
+        ArrayList<String> lines=new ArrayList<>();
+        Log log=logs.get(account);
+        if(log==null||!enabled(account,2)||MessagesController.getInstance(account).isPeerNoForwards(dialog))return lines;
+        for(Entry item:log.removed)if(item.dialog==dialog)lines.add(item.text);
+        return lines;
+    }
+    public static final class DeletedCell extends FrameLayout {
+        final TextView label;
+        public DeletedCell(android.content.Context c){
+            super(c);
+            setPadding(dp(12),dp(5),dp(12),dp(5));
+            label=new TextView(c);
+            label.setPadding(dp(14),dp(10),dp(14),dp(10));
+            label.setTextSize(15);
+            label.setLineSpacing(dp(2),1);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            addView(label,-1,-2);
+        }
+        public void bind(ArrayList<String> messages){
+            label.setTextColor(Theme.getColor(Theme.key_chat_messageTextIn));
+            label.setBackground(Theme.createRoundRectDrawable(dp(15),Theme.getColor(Theme.key_chat_inBubble)));
+            label.setMaxLines(4);
+            String title=LocaleController.getString(R.string.YiliRemoved);
+            String summary=title+"  ·  "+messages.size()+"   ▾";
+            String preview=summary+"\n"+(messages.isEmpty()?"":messages.get(0));
+            label.setText(preview);
+            label.setOnClickListener(v->{
+                if(label.getMaxLines()==4){
+                    label.setMaxLines(Integer.MAX_VALUE);
+                    label.setText(title+"   ▴\n"+android.text.TextUtils.join("\n\n",messages));
+                }else{label.setMaxLines(4);label.setText(preview);}
             });
         }
-        open.setOnClickListener(v->history(a,account));body.addView(open);
-        ScrollView scroll=new ScrollView(a);scroll.addView(body);
-        new AlertDialog.Builder(a).setTitle("Режим призрака").setView(scroll).setPositiveButton("Готово",null).show();
     }
 }

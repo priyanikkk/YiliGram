@@ -10,6 +10,16 @@ public final class StyleIcons extends Drawable {
     public static final Typeface body=Typeface.create("sans-serif-condensed",Typeface.NORMAL);
     public static final Typeface strong=Typeface.create("sans-serif-condensed",Typeface.BOLD);
     private final Paint stroke=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final class Pearl extends Drawable {
+        final int shade;
+        Pearl(int id){ shade = id==R.drawable.ic_ab_back ? 5 : new int[]{4,5,7}[(id & Integer.MAX_VALUE)%3]; }
+        public void draw(Canvas c){
+            if (Aero.on) Aero.gem(c,getBounds().width(),getBounds().height(),shade);
+        }
+        public void setAlpha(int a){}
+        public void setColorFilter(ColorFilter f){}
+        public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+    }
     private final Path path;
     private final boolean back;
     private final boolean dots;
@@ -24,6 +34,11 @@ public final class StyleIcons extends Drawable {
         stroke.setStrokeCap(Paint.Cap.ROUND);
     }
     public static boolean apply(ImageView view,int id){
+        if (Aero.on && id!=0) {
+            view.setBackground(new Pearl(id));
+            return false;
+        }
+        if (view.getBackground() instanceof Pearl) view.setBackground(null);
         if(!NothingStyle.xperia||id==0)return false;
         String s;
         if(id==R.drawable.ic_ab_back)s="M20 4 L4 12 L20 20 Z";

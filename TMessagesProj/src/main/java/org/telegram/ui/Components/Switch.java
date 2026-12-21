@@ -458,6 +458,7 @@ public class Switch extends View implements Theme.Colorable {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (com.yiligram.ui.Aero.on) { com.yiligram.ui.Aero.toggle(canvas,getWidth(),getHeight(),progress); return; }
         if (getVisibility() != VISIBLE) {
             return;
         }

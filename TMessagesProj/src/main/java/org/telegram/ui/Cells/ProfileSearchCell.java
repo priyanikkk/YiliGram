@@ -961,6 +961,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (com.yiligram.ui.Aero.on) com.yiligram.ui.Aero.row(canvas,getWidth(),getHeight());
         if (user == null && chat == null && encryptedChat == null && contact == null) {
             return;
         }

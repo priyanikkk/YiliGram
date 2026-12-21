@@ -451,6 +451,12 @@ public class TextCheckCell extends FrameLayout {
     }
 
     @Override
+    protected void dispatchDraw(Canvas canvas) {
+        if (com.yiligram.ui.Aero.on) com.yiligram.ui.Aero.row(canvas,getWidth(),getHeight());
+        super.dispatchDraw(canvas);
+    }
+
+    @Override
     protected void onDraw(Canvas canvas) {
         if (animatedColorBackground != 0) {
             float tx = getLastTouchX();

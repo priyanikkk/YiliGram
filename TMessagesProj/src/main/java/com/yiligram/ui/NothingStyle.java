@@ -10,9 +10,9 @@ import org.telegram.ui.ActionBar.ThemeColors;
 public final class NothingStyle {
     public static volatile boolean xperia, oled = true, material, enabled, allDots, motion = true;
 
-    public static boolean active() { return enabled || material || xperia; }
+    public static boolean active() { return enabled || material || xperia || Aero.on; }
     public static int radius() {
-        return material ? 20 : xperia ? 7 : org.telegram.messenger.SharedConfig.bubbleRadius;
+        return Aero.on ? 14 : material ? 20 : xperia ? 7 : org.telegram.messenger.SharedConfig.bubbleRadius;
     }
 
     public static void refresh(android.app.Activity activity) {
@@ -76,6 +76,7 @@ public final class NothingStyle {
     private static final Paint rail = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public static Typeface heading() {
+        if (Aero.on) return Aero.bold;
         if (xperia) return XperiaFlow.title;
         if (!enabled) return AndroidUtilities.bold();
         if (dots == null) dots = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), "fonts/yili_dots.ttf");
@@ -141,7 +142,7 @@ public final class NothingStyle {
                 return androidx.core.graphics.ColorUtils.blendARGB(normal, Theme.isCurrentThemeDark()?Color.WHITE:Color.BLACK,.09f);
             }
             if (key == Theme.key_chat_messageTextIn || key == Theme.key_chat_messageTextOut)
-                return Theme.isCurrentThemeDark()?0xfffafafa:0xff101116;
+                return Aero.on ? 0xff082940 : Theme.isCurrentThemeDark()?0xfffafafa:0xff101116;
         }
         return baseColor(key,original);
     }
@@ -149,6 +150,26 @@ public final class NothingStyle {
     private static int baseColor(int key, int original) {
         if (!active() || key < 0 || key >= Palette.roles.length) return original;
         byte type = Palette.roles[key];
+        if (Aero.on) {
+            if (key == Theme.key_actionBarDefault) return 0xff0875a1;
+            if (key == Theme.key_actionBarDefaultTitle || key == Theme.key_actionBarDefaultIcon ||
+                key == Theme.key_actionBarDefaultSearch || key == Theme.key_actionBarDefaultSubtitle ||
+                key == Theme.key_actionBarDefaultSearchPlaceholder) return Color.WHITE;
+            switch(type) {
+                case BASE: return 0xffa7ddf1;
+                case CARD: return 0xfff1fbff;
+                case INK: return 0xff082940;
+                case MUTED: return 0xff31536b;
+                case OUT: return 0xffcff791;
+                case BUTTON: return 0xff0075a7;
+                case RED: return 0xff005c94;
+                case WHITE: return Color.WHITE;
+                case CLEAR: return 0;
+                default:
+                    int light = Theme.getDefaultColor(key);
+                    return light == 0xffff0000 ? original : light;
+            }
+        }
         if (xperia) {
             boolean night = Theme.isCurrentThemeDark();
             if (key == Theme.key_actionBarDefault) return night ? 0xff102f50 : 0xff145ba1;
@@ -205,6 +226,7 @@ public final class NothingStyle {
     }
 
     public static void wallpaper(Canvas canvas, int width, int height) {
+        if (Aero.on) { Aero.wallpaper(canvas,width,height); return; }
         boolean dark = Theme.isCurrentThemeDark();
         if (width <= 0 || height <= 0) return;
         if (xperia) {

@@ -15633,6 +15633,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        if (com.yiligram.ui.Aero.on) com.yiligram.ui.Aero.pane(canvas,1,1,getWidth()-1,getHeight()-1,dp(16),3);
         if (emojiView == null || emojiView.getVisibility() != View.VISIBLE || emojiView.getStickersExpandOffset() == 0) {
             super.dispatchDraw(canvas);
         } else {
@@ -16174,6 +16175,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             updateColors();
             checkBackgroundRect();
             if (isNewDesignSendButton) {
+                if (com.yiligram.ui.Aero.on) com.yiligram.ui.Aero.pane(canvas,backgroundRect.left,backgroundRect.top,backgroundRect.right,backgroundRect.bottom,dp(RADIUS),5); else
                 canvas.drawRoundRect(backgroundRect, dp(RADIUS), dp(RADIUS), backgroundPaint);
             }
 
