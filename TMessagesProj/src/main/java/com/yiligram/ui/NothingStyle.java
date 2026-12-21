@@ -11,12 +11,49 @@ public final class NothingStyle {
     public static volatile boolean xperia, oled = true, material, enabled, allDots, motion = true;
 
     public static boolean active() { return enabled || material || xperia; }
+    public static int radius() {
+        return material ? 20 : xperia ? 7 : org.telegram.messenger.SharedConfig.bubbleRadius;
+    }
+
+    public static void refresh(android.app.Activity activity) {
+        Theme.refreshThemeColors(true,true);
+        if (!full() && dots!=null) {
+            // Some shared paints are allocated once, even when all fragments are rebuilt.
+            for (java.lang.reflect.Field f:Theme.class.getFields()) {
+                if (!java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                Class<?> type=f.getType();
+                if (!Paint.class.isAssignableFrom(type) && !Paint[].class.isAssignableFrom(type)) continue;
+                try {
+                    Object obj=f.get(null);
+                    if (obj instanceof Paint p) reset(p);
+                    else if (obj instanceof Paint[] group) for(Paint p:group) reset(p);
+                } catch (IllegalAccessException ignored) {}
+            }
+            if (activity!=null) restore(activity.getWindow().getDecorView());
+        }
+    }
+
+    private static void reset(Paint p) {
+        if (p!=null && p.getTypeface()==dots) p.setTypeface(AndroidUtilities.regular());
+    }
+
+    private static void restore(android.view.View view) {
+        if(view instanceof android.widget.TextView label && label.getTypeface()==dots)
+            label.setTypeface(AndroidUtilities.regular());
+        else if(view instanceof android.view.ViewGroup group)
+            for(int i=0;i<group.getChildCount();i++)restore(group.getChildAt(i));
+    }
+
     public static boolean full() { return enabled && allDots; }
 
     // Include plain Android labels created outside Telegram's shared font helpers.
     // Leave custom glyph fonts, password transformations and rich text editors alone.
     public static void styleLabels(android.view.View view) {
-        if (view == null || !full()) return;
+        if (view == null) return;
+        if (!full()) {
+            if (!enabled && dots!=null) restore(view);
+            return;
+        }
         if (view instanceof android.widget.TextView label) {
             if (label instanceof android.widget.EditText) return;
             Typeface face = label.getTypeface();
@@ -39,7 +76,6 @@ public final class NothingStyle {
     private static final Paint rail = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public static Typeface heading() {
-        if (YiliLab.font()!=null) return YiliLab.font();
         if (xperia) return XperiaFlow.title;
         if (!enabled) return AndroidUtilities.bold();
         if (dots == null) dots = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), "fonts/yili_dots.ttf");
@@ -57,7 +93,7 @@ public final class NothingStyle {
             case "actionBarDefaultSubmenuBackground": case "chat_inBubble": case "chat_messagePanelBackground":
             case "chat_emojiPanelBackground": case "chat_topPanelBackground": return CARD;
             case "chat_outBubble": return OUT;
-            case "chat_outBubbleGradient1": case "chat_outBubbleGradient2": case "chat_outBubbleGradient3": return CLEAR;
+            case "chat_outBubbleGradientAnimated": case "chat_outBubbleGradient1": case "chat_outBubbleGradient2": case "chat_outBubbleGradient3": return CLEAR;
             case "windowBackgroundWhiteBlackText": case "actionBarDefaultIcon": case "actionBarDefaultTitle":
             case "actionBarDefaultSearch": case "dialogTextBlack": case "chat_messageTextIn":
             case "chat_messageTextOut": case "chats_name": case "chat_messagePanelText":
@@ -99,7 +135,15 @@ public final class NothingStyle {
     }
 
     public static int color(int key, int original) {
-        return YiliLab.tint(key,baseColor(key,original));
+        if (active()) {
+            if (key == Theme.key_chat_outBubbleSelected || key == Theme.key_chat_inBubbleSelected) {
+                int normal = baseColor(key == Theme.key_chat_outBubbleSelected ? Theme.key_chat_outBubble : Theme.key_chat_inBubble, original);
+                return androidx.core.graphics.ColorUtils.blendARGB(normal, Theme.isCurrentThemeDark()?Color.WHITE:Color.BLACK,.09f);
+            }
+            if (key == Theme.key_chat_messageTextIn || key == Theme.key_chat_messageTextOut)
+                return Theme.isCurrentThemeDark()?0xfffafafa:0xff101116;
+        }
+        return baseColor(key,original);
     }
 
     private static int baseColor(int key, int original) {

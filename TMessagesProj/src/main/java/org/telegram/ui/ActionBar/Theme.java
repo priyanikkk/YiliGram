@@ -8701,7 +8701,7 @@ public class Theme {
         if (chat_msgTextPaint == null) {
             return;
         }
-        chat_msgTextPaint.setTypeface(com.yiligram.ui.NothingStyle.full() ? com.yiligram.ui.NothingStyle.heading() : com.yiligram.ui.YiliLab.font());
+        chat_msgTextPaint.setTypeface(com.yiligram.ui.NothingStyle.full() ? com.yiligram.ui.NothingStyle.heading() : com.yiligram.ui.NothingStyle.xperia ? com.yiligram.ui.StyleIcons.body : null);
         if (chat_timePaint != null) chat_timePaint.setTypeface(com.yiligram.ui.NothingStyle.full() ? com.yiligram.ui.NothingStyle.heading() : com.yiligram.ui.NothingStyle.enabled ? android.graphics.Typeface.MONOSPACE : null);
 
         if (chat_msgInDrawable != null && !fontsOnly) {
@@ -9295,7 +9295,7 @@ public class Theme {
             if (provider.isCompactMode()) {
                 final Integer compactColor = getCompactColor(key, provider);
                 if (compactColor != null) {
-                    return compactColor;
+                    return com.yiligram.ui.NothingStyle.color(key, compactColor);
                 }
             }
             return com.yiligram.ui.NothingStyle.color(key, provider.getColor(key));
@@ -9320,7 +9320,7 @@ public class Theme {
             // compact mode swaps some message colors for its own keys, see getCompactColor
             final Integer compactColor = getCompactColor(key, null);
             if (compactColor != null) {
-                return compactColor;
+                return com.yiligram.ui.NothingStyle.color(key, compactColor);
             }
         }
         if (key == key_divider && !resolvingDividerColor && ExteraConfig.getDividerStyle() != DividerStyle.LINE) {

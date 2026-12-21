@@ -6228,7 +6228,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public int getChecksX() {
-        return layoutWidth - dp(com.yiligram.ui.YiliLab.radius() >= 10 ? 27.3f : 25.3f);
+        return layoutWidth - dp(com.yiligram.ui.NothingStyle.radius() >= 10 ? 27.3f : 25.3f);
     }
 
     public int getChecksY() {
@@ -9032,7 +9032,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     backgroundWidth = totalCommentWidth + dp(28);
                     groupMedia.setOverrideWidth(backgroundWidth - dp(8 + 9));
                 }
-                int timeWidthTotal = timeWidth + dp((com.yiligram.ui.YiliLab.radius() >= 10 ? 22 : 18) + (messageObject.isOutOwner() ? 20 : 0) + 20);
+                int timeWidthTotal = timeWidth + dp((com.yiligram.ui.NothingStyle.radius() >= 10 ? 22 : 18) + (messageObject.isOutOwner() ? 20 : 0) + 20);
                 if (timeWidthTotal > backgroundWidth) {
                     backgroundWidth = timeWidthTotal;
                     groupMedia.setOverrideWidth(backgroundWidth - dp(8 + 9));
@@ -9880,7 +9880,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         availableTimeWidth = (int) (AndroidUtilities.roundMessageSize - Math.ceil(Theme.chat_audioTimePaint.measureText("00:00")) - dp(46));
                     }
                     measureTime(messageObject);
-                    int timeWidthTotal = timeWidth + dp((com.yiligram.ui.YiliLab.radius() >= 10 ? 22 : 18) + (messageObject.isOutOwner() ? 20 : 0));
+                    int timeWidthTotal = timeWidth + dp((com.yiligram.ui.NothingStyle.radius() >= 10 ? 22 : 18) + (messageObject.isOutOwner() ? 20 : 0));
                     if (w < timeWidthTotal) {
                         w = timeWidthTotal;
                     }
@@ -10053,7 +10053,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         if (captionTimeWidth > 0 && captionTimeWidth < availableTimeWidth) {
                             availableTimeWidth = captionTimeWidth;
                             measureTime(messageObject);
-                            timeWidthTotal = timeWidth + dp((com.yiligram.ui.YiliLab.radius() >= 10 ? 22 : 18) + (messageObject.isOutOwner() ? 20 : 0));
+                            timeWidthTotal = timeWidth + dp((com.yiligram.ui.NothingStyle.radius() >= 10 ? 22 : 18) + (messageObject.isOutOwner() ? 20 : 0));
                         }
                     }
 
@@ -10774,10 +10774,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 int tl, tr, bl, br;
                 int minRad = dp(4);
                 int rad;
-                if (com.yiligram.ui.YiliLab.radius() > 2) {
-                    rad = dp(com.yiligram.ui.YiliLab.radius() - 2);
+                if (com.yiligram.ui.NothingStyle.radius() > 2) {
+                    rad = dp(com.yiligram.ui.NothingStyle.radius() - 2);
                 } else {
-                    rad = dp(com.yiligram.ui.YiliLab.radius());
+                    rad = dp(com.yiligram.ui.NothingStyle.radius());
                 }
                 int nearRad = Math.min(dp(3), rad);
                 tl = tr = bl = br = rad;
@@ -10845,7 +10845,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
                 photoImage.setRoundRadius(tl, tr, br, bl);
                 if (documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT && drawPhotoImage) {
-                    photoImage.setRoundRadius(Math.max(minRad, dp(com.yiligram.ui.YiliLab.radius() - 6)));
+                    photoImage.setRoundRadius(Math.max(minRad, dp(com.yiligram.ui.NothingStyle.radius() - 6)));
                     photoImage.setImageCoords(photoImage.getImageX() + dp(4), photoImage.getImageY() + dp(4), dp(68), dp(68));
                 }
             }
@@ -12592,15 +12592,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         for (int a = 0; a < 4; a++) {
                             if (!instantTextNewLine) {
                                 if (a == (out ? 3 : 2)) {
-                                    radii[a * 2] = radii[a * 2 + 1] = dp(com.yiligram.ui.YiliLab.radius());
+                                    radii[a * 2] = radii[a * 2 + 1] = dp(com.yiligram.ui.NothingStyle.radius());
                                     continue;
                                 }
                                 if ((mediaBackground && currentPosition == null || drawPinnedBottom) && (a == 2 || a == 3)) {
-                                    radii[a * 2] = radii[a * 2 + 1] = dp(pinnedBottom ? Math.min(5, com.yiligram.ui.YiliLab.radius()) : com.yiligram.ui.YiliLab.radius());
+                                    radii[a * 2] = radii[a * 2 + 1] = dp(pinnedBottom ? Math.min(5, com.yiligram.ui.NothingStyle.radius()) : com.yiligram.ui.NothingStyle.radius());
                                     continue;
                                 }
                                 if (shouldRemoveMessageTail() && a == (out ? 2 : 3)) {
-                                    radii[a * 2] = radii[a * 2 + 1] = dp(com.yiligram.ui.YiliLab.radius());
+                                    radii[a * 2] = radii[a * 2 + 1] = dp(com.yiligram.ui.NothingStyle.radius());
                                     continue;
                                 }
                             }
@@ -13193,9 +13193,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 //        if (currentMessageObject != null && currentMessageObject.type == MessageObject.TYPE_ARTICLE) {
 //            pad += dp(4);
 //        }
-        if (com.yiligram.ui.YiliLab.radius() >= 15) {
+        if (com.yiligram.ui.NothingStyle.radius() >= 15) {
             pad += dp(2);
-        } else if (com.yiligram.ui.YiliLab.radius() >= 11) {
+        } else if (com.yiligram.ui.NothingStyle.radius() >= 11) {
             pad += dp(1);
         }
         return pad;
@@ -13206,8 +13206,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             // no bubble corner to clear: the time keeps the same 16dp edge as the text
             return 0;
         }
-        if (!currentMessageObject.isOutOwner() && (!mediaBackground || captionLayout != null) && com.yiligram.ui.YiliLab.radius() > 11) {
-            return dp((com.yiligram.ui.YiliLab.radius() - 11) / 1.5f);
+        if (!currentMessageObject.isOutOwner() && (!mediaBackground || captionLayout != null) && com.yiligram.ui.NothingStyle.radius() > 11) {
+            return dp((com.yiligram.ui.NothingStyle.radius() - 11) / 1.5f);
         }
         if (!currentMessageObject.isOutOwner() && isPlayingRound && isAvatarVisibleOutside() && currentMessageObject.type == MessageObject.TYPE_ROUND_VIDEO) {
             return (int) ((AndroidUtilities.roundPlayingMessageSize(isSideMenued, isCompactMode()) - AndroidUtilities.roundMessageSize) * 0.7f);
@@ -13263,7 +13263,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         timeX += dp(4);
                     }
                 }
-                if (com.yiligram.ui.YiliLab.radius() >= 10 && captionLayout == null && documentAttachType != DOCUMENT_ATTACH_TYPE_ROUND && documentAttachType != DOCUMENT_ATTACH_TYPE_STICKER && !(isCompactIn())) {
+                if (com.yiligram.ui.NothingStyle.radius() >= 10 && captionLayout == null && documentAttachType != DOCUMENT_ATTACH_TYPE_ROUND && documentAttachType != DOCUMENT_ATTACH_TYPE_STICKER && !(isCompactIn())) {
                     timeX -= dp(2);
                 }
             } else {
@@ -14768,8 +14768,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     textY += dp(namesOffset <= 0 ? -3 : 2);
                 }
             } else {
-                if (currentMessageObject.hasCodeAtTop && com.yiligram.ui.YiliLab.radius() > 10) {
-                    textY += dp(com.yiligram.ui.YiliLab.radius() < 15 ? 1 : 2);
+                if (currentMessageObject.hasCodeAtTop && com.yiligram.ui.NothingStyle.radius() > 10) {
+                    textY += dp(com.yiligram.ui.NothingStyle.radius() < 15 ? 1 : 2);
                 }
                 if (currentMessageObject.hasCodeAtTop && namesOffset > 0) {
                     textY += dp(5);
@@ -15157,8 +15157,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         if (block.hasCodeCopyButton) {
                             AndroidUtilities.rectTmp.bottom += dp(38);
                         }
-                        final float rightRad = block.first && namesOffset <= 0 && !caption ? ((!currentMessageObject.isOutOwner() || !pinnedTop) ? com.yiligram.ui.YiliLab.radius() / 3f * 2f : Math.min(6, com.yiligram.ui.YiliLab.radius())) : Math.min(5, com.yiligram.ui.YiliLab.radius());;
-                        quoteLine.drawBackground(canvas, AndroidUtilities.rectTmp, 5, rightRad, Math.min(5, com.yiligram.ui.YiliLab.radius()), alpha);
+                        final float rightRad = block.first && namesOffset <= 0 && !caption ? ((!currentMessageObject.isOutOwner() || !pinnedTop) ? com.yiligram.ui.NothingStyle.radius() / 3f * 2f : Math.min(6, com.yiligram.ui.NothingStyle.radius())) : Math.min(5, com.yiligram.ui.NothingStyle.radius());;
+                        quoteLine.drawBackground(canvas, AndroidUtilities.rectTmp, 5, rightRad, Math.min(5, com.yiligram.ui.NothingStyle.radius()), alpha);
                         if (block.languageHeight > 0) {
                             float wasBottom = AndroidUtilities.rectTmp.bottom;
                             AndroidUtilities.rectTmp.bottom = AndroidUtilities.rectTmp.top + block.languageHeight;
@@ -18004,7 +18004,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         animatedEmojiReplyStack = AnimatedEmojiSpan.update(AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, this, false, animatedEmojiReplyStack, replyTextLayout);
                     }
                     if (replyNameWidth > replyTextWidth) {
-                        replyNameWidth += dp(Math.max(2, com.yiligram.ui.YiliLab.radius() / 4f));
+                        replyNameWidth += dp(Math.max(2, com.yiligram.ui.NothingStyle.radius() / 4f));
                     }
                 } catch (Exception e) {
                     FileLog.e(e);
@@ -18073,7 +18073,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
 
             if (replyNameWidth > replyTextWidth) {
-                replyNameWidth += dp(Math.max(2, com.yiligram.ui.YiliLab.radius() / 4f));
+                replyNameWidth += dp(Math.max(2, com.yiligram.ui.NothingStyle.radius() / 4f));
             }
         } else if ((!isThreadChat || messageObject.isQuickReply() || isMonoForum) && messageObject.getReplyMsgId() != 0 && !messageObject.isGiveawayResults() && !messageObject.isRepostPreview) {
             if (!(messageObject.replyMessageObject != null && (messageObject.replyMessageObject.messageOwner instanceof TLRPC.TL_messageEmpty ||  messageObject.replyMessageObject.messageOwner != null && messageObject.replyMessageObject.messageOwner.action instanceof TLRPC.TL_messageActionTopicCreate)) && (delegate == null || delegate.doNotShowLoadingReply(messageObject))) {
@@ -19339,18 +19339,18 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
             if (currentPosition != null) {
                 if ((currentPosition.flags & MessageObject.POSITION_FLAG_RIGHT) == 0) {
-                    backgroundDrawableRight += dp(com.yiligram.ui.YiliLab.radius() + 2);
+                    backgroundDrawableRight += dp(com.yiligram.ui.NothingStyle.radius() + 2);
                 }
                 if ((currentPosition.flags & MessageObject.POSITION_FLAG_LEFT) == 0) {
-                    backgroundLeft -= dp(com.yiligram.ui.YiliLab.radius() + 2);
-                    backgroundDrawableRight += dp(com.yiligram.ui.YiliLab.radius() + 2);
+                    backgroundLeft -= dp(com.yiligram.ui.NothingStyle.radius() + 2);
+                    backgroundDrawableRight += dp(com.yiligram.ui.NothingStyle.radius() + 2);
                 }
                 if ((currentPosition.flags & MessageObject.POSITION_FLAG_TOP) == 0) {
-                    additionalTop -= dp(com.yiligram.ui.YiliLab.radius() + 3);
-                    additionalBottom += dp(com.yiligram.ui.YiliLab.radius() + 3);
+                    additionalTop -= dp(com.yiligram.ui.NothingStyle.radius() + 3);
+                    additionalBottom += dp(com.yiligram.ui.NothingStyle.radius() + 3);
                 }
                 if ((currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) == 0) {
-                    additionalBottom += dp(com.yiligram.ui.YiliLab.radius() + 3);
+                    additionalBottom += dp(com.yiligram.ui.NothingStyle.radius() + 3);
                 }
             }
             int offsetBottom;
@@ -19422,18 +19422,18 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             if (currentPosition != null) {
                 if ((currentPosition.flags & MessageObject.POSITION_FLAG_RIGHT) == 0) {
-                    backgroundDrawableRight += dp(com.yiligram.ui.YiliLab.radius() + 2);
+                    backgroundDrawableRight += dp(com.yiligram.ui.NothingStyle.radius() + 2);
                 }
                 if ((currentPosition.flags & MessageObject.POSITION_FLAG_LEFT) == 0) {
-                    backgroundDrawableLeft -= dp(com.yiligram.ui.YiliLab.radius() + 2);
-                    backgroundDrawableRight += dp(com.yiligram.ui.YiliLab.radius() + 2);
+                    backgroundDrawableLeft -= dp(com.yiligram.ui.NothingStyle.radius() + 2);
+                    backgroundDrawableRight += dp(com.yiligram.ui.NothingStyle.radius() + 2);
                 }
                 if ((currentPosition.flags & MessageObject.POSITION_FLAG_TOP) == 0) {
-                    additionalTop -= dp(com.yiligram.ui.YiliLab.radius() + 3);
-                    additionalBottom += dp(com.yiligram.ui.YiliLab.radius() + 3);
+                    additionalTop -= dp(com.yiligram.ui.NothingStyle.radius() + 3);
+                    additionalBottom += dp(com.yiligram.ui.NothingStyle.radius() + 3);
                 }
                 if ((currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) == 0) {
-                    additionalBottom += dp(com.yiligram.ui.YiliLab.radius() + 4);
+                    additionalBottom += dp(com.yiligram.ui.NothingStyle.radius() + 4);
                 }
             }
             int offsetBottom;
@@ -20884,7 +20884,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
         final float replyForwardAlpha = getReplyForwardAlpha();
         final float forwardedNameAlpha = replyForwardAlpha;
-        final int mediaHeaderRadius = Math.min(9, com.yiligram.ui.YiliLab.radius());
+        final int mediaHeaderRadius = Math.min(9, com.yiligram.ui.NothingStyle.radius());
         float mediaHeaderLeft = backgroundDrawableLeft + transitionParams.deltaLeft
                 + dp(mediaBackground || drawPinnedBottom ? 11 : 17) + getExtraTextX() + animationOffsetX - dp(6);
         final float nameBackgroundAlpha = isWidePostsMediaProfileHeader()
@@ -21772,7 +21772,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     restoreToCount = canvas.saveLayerAlpha(AndroidUtilities.rectTmp, (int) (0xFF * _alpha), Canvas.ALL_SAVE_FLAG);
                 }
 
-                float leftRad, rightRad, bottomRad = Math.min(4f, com.yiligram.ui.YiliLab.radius());
+                float leftRad, rightRad, bottomRad = Math.min(4f, com.yiligram.ui.NothingStyle.radius());
                 if (currentMessageObject.shouldDrawWithoutBackground()) {
                     rightRad = bottomRad = wideMediaHeader ? mediaHeaderRadius : (needDrawReplyBackground ? 6 : 4);
                     replySelectorRect.set(
@@ -21788,9 +21788,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     if (drawTopic || drawNameLayout || (drawForwardedName && forwardedNameLayout[0] != null)) {
                         rightRad = bottomRad;
                     } else if (!currentMessageObject.isOutOwner() || !drawPinnedTop) {
-                        rightRad = com.yiligram.ui.YiliLab.radius() * .6f;
+                        rightRad = com.yiligram.ui.NothingStyle.radius() * .6f;
                     } else {
-                        rightRad = com.yiligram.ui.YiliLab.radius() / 3f;
+                        rightRad = com.yiligram.ui.NothingStyle.radius() / 3f;
                     }
                     float right;
                     if (currentMessagesGroup == null || currentPosition == null || (currentPosition.flags & MessageObject.POSITION_FLAG_LEFT) != 0 && (currentPosition.flags & MessageObject.POSITION_FLAG_RIGHT) != 0) {
@@ -22066,7 +22066,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 final int textColor = summaryLine.check(currentMessageObject, currentUser, currentChat, resourcesProvider, ReplyMessageLine.TYPE_REPLY);
                 final int rippleColor = Theme.multAlpha(textColor, 0.15f);
 
-                final float rad = Math.min(4f, com.yiligram.ui.YiliLab.radius());
+                final float rad = Math.min(4f, com.yiligram.ui.NothingStyle.radius());
                 summaryLine.drawBackground(canvas, summarySelectorRect, rad, rad, rad, alpha * summaryAlpha, isReplyQuote, currentMessageObject.shouldDrawWithoutBackground());
 
                 if (summaryReplySelector == null) {
@@ -23301,12 +23301,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             int r;
             if (widgetTimeOver()) {
                 // The widget's bottom corner under the time follows the bubble's (RichWidgetBlock#cornerRadii).
-                r = Math.min(dp(8), com.yiligram.ui.YiliLab.radius() > 2 ? dp(com.yiligram.ui.YiliLab.radius() - 2) : dp(com.yiligram.ui.YiliLab.radius()));
-                bigRadius = com.yiligram.ui.YiliLab.radius() >= 10;
+                r = Math.min(dp(8), com.yiligram.ui.NothingStyle.radius() > 2 ? dp(com.yiligram.ui.NothingStyle.radius() - 2) : dp(com.yiligram.ui.NothingStyle.radius()));
+                bigRadius = com.yiligram.ui.NothingStyle.radius() >= 10;
             } else if ((documentAttachType != DOCUMENT_ATTACH_TYPE_ROUND && documentAttachType != DOCUMENT_ATTACH_TYPE_STICKER && currentMessageObject.type != MessageObject.TYPE_EMOJIS) || (documentAttachType == DOCUMENT_ATTACH_TYPE_STICKER && ExteraConfig.getStickerShape() == 2)) {
                 int[] rad = photoImage.getRoundRadius();
                 r = Math.min(dp(8), Math.max(rad[2], rad[3]));
-                bigRadius = com.yiligram.ui.YiliLab.radius() >= 10;
+                bigRadius = com.yiligram.ui.NothingStyle.radius() >= 10;
             } else {
                 r = dp(4) + (currentMessageObject != null && currentMessageObject.isAnyKindOfSticker() ? dp(8) : 0);
             }
@@ -23608,11 +23608,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
             if (videoInfoLayout != null && photoImage.getVisible() && imageBackgroundSideColor == 0) {
                 float rad;
-                if (com.yiligram.ui.YiliLab.radius() > 2) {
-                    rad = dp(com.yiligram.ui.YiliLab.radius() - 2);
-                    bigRadius = com.yiligram.ui.YiliLab.radius() >= 10;
+                if (com.yiligram.ui.NothingStyle.radius() > 2) {
+                    rad = dp(com.yiligram.ui.NothingStyle.radius() - 2);
+                    bigRadius = com.yiligram.ui.NothingStyle.radius() >= 10;
                 } else {
-                    rad = dp(com.yiligram.ui.YiliLab.radius());
+                    rad = dp(com.yiligram.ui.NothingStyle.radius());
                 }
 
                 int x = (int) (photoImage.getImageX() + dp(9));
@@ -24290,7 +24290,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         if (loadingProgressAlpha > 0) {
                             boolean bigRadius = false;
                             if (documentAttachType != DOCUMENT_ATTACH_TYPE_ROUND && documentAttachType != DOCUMENT_ATTACH_TYPE_STICKER && currentMessageObject.type != MessageObject.TYPE_EMOJIS) {
-                                bigRadius = com.yiligram.ui.YiliLab.radius() >= 10;
+                                bigRadius = com.yiligram.ui.NothingStyle.radius() >= 10;
                             }
                             Theme.chat_infoPaint.setColor(getThemedColor(Theme.key_chat_mediaInfoText));
                             int x1 = (int) (photoImage.getImageX() + dp(4));
@@ -25790,7 +25790,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         compactScrimPaint.setColor(getThemedColor(Theme.key_chat_compact_background));
         // follows the dim, so the card fades with the menu instead of popping
         compactScrimPaint.setAlpha((int) (compactScrimPaint.getAlpha() * alpha));
-        final float radius = dp(com.yiligram.ui.YiliLab.radius());
+        final float radius = dp(com.yiligram.ui.NothingStyle.radius());
         canvas.drawRoundRect(AndroidUtilities.rectTmp, radius, radius, compactScrimPaint);
     }
 

@@ -263,14 +263,38 @@ var sectionsSeparatedHeaders: Boolean
     set(value) {
         sectionsSeparatedHeadersPreference = if (dividerStyle == DividerStyle.SEGMENTS) true else value
     }
-var newLoadingStyle by BooleanPref(true)
-var newSliderStyle by BooleanPref(true)
-var newSwitchStyle by BooleanPref(true)
-var newChatHeaderStyle by BooleanPref(false)
-var newNavigationBarStyle by BooleanPref(false)
-var newFabStyle by BooleanPref(false)
-var newProfileActionsStyle by BooleanPref(false)
-var newPlayerStyle by BooleanPref(false)
+private var newLoadingStyleSaved by BooleanPref(true, "newLoadingStyle")
+var newLoadingStyle: Boolean
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newLoadingStyleSaved)
+    set(value) { newLoadingStyleSaved = value }
+private var newSliderStyleSaved by BooleanPref(true, "newSliderStyle")
+var newSliderStyle: Boolean
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newSliderStyleSaved)
+    set(value) { newSliderStyleSaved = value }
+private var newSwitchStyleSaved by BooleanPref(true, "newSwitchStyle")
+var newSwitchStyle: Boolean
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newSwitchStyleSaved)
+    set(value) { newSwitchStyleSaved = value }
+private var newChatHeaderStyleSaved by BooleanPref(false, "newChatHeaderStyle")
+var newChatHeaderStyle: Boolean
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newChatHeaderStyleSaved)
+    set(value) { newChatHeaderStyleSaved = value }
+private var newNavigationBarStyleSaved by BooleanPref(false, "newNavigationBarStyle")
+var newNavigationBarStyle: Boolean
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newNavigationBarStyleSaved)
+    set(value) { newNavigationBarStyleSaved = value }
+private var newFabStyleSaved by BooleanPref(false, "newFabStyle")
+var newFabStyle: Boolean
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newFabStyleSaved)
+    set(value) { newFabStyleSaved = value }
+private var newProfileActionsStyleSaved by BooleanPref(false, "newProfileActionsStyle")
+var newProfileActionsStyle: Boolean
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newProfileActionsStyleSaved)
+    set(value) { newProfileActionsStyleSaved = value }
+private var newPlayerStyleSaved by BooleanPref(false, "newPlayerStyle")
+var newPlayerStyle: Boolean
+    get() = com.yiligram.ui.NothingStyle.material || (!com.yiligram.ui.NothingStyle.xperia && newPlayerStyleSaved)
+    set(value) { newPlayerStyleSaved = value }
 var playerCoverColors by BooleanPref(false)
 var playerMiniCoverColors by BooleanPref(false)
 var lyricsOnline by BooleanPref(false)

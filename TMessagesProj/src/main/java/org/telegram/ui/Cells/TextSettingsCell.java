@@ -249,7 +249,7 @@ public class TextSettingsCell extends FrameLayout {
                 params.leftMargin = AndroidUtilities.dp(this.padding);
             }
         } else {
-            imageView.setImageResource(resId);
+            if (!com.yiligram.ui.StyleIcons.apply(imageView, resId)) imageView.setImageResource(resId);
             ThemeBind.colorFilter(imageView, Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
             imageView.setBackground(null);
             imageView.setVisibility(VISIBLE);
@@ -273,7 +273,7 @@ public class TextSettingsCell extends FrameLayout {
             }
         } else {
             imageView.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(8), color));
-            imageView.setImageResource(resId);
+            if (!com.yiligram.ui.StyleIcons.apply(imageView, resId)) imageView.setImageResource(resId);
             imageView.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.MULTIPLY));
             imageView.setVisibility(VISIBLE);
             if (LocaleController.isRTL) {

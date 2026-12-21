@@ -6519,6 +6519,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void cleanup() {
+        com.yiligram.ui.Ghost.clear(currentAccount);
         FolderRoles.getInstance(currentAccount).clear();
         getContactsController().cleanup();
         MediaController.getInstance().cleanup();
@@ -11534,6 +11535,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean sendTyping(long dialogId, long threadMsgId, int action, String emojicon, int classGuid) {
+        if (com.yiligram.ui.Ghost.typing(currentAccount)) return false;
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
             return false;
         }
@@ -14617,6 +14619,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMessageContentAsRead(MessageObject messageObject) {
+        if (!messageObject.isSecretMedia() && com.yiligram.ui.Ghost.unread(currentAccount, messageObject.getDialogId())) return;
         if (messageObject.scheduled) {
             return;
         }
@@ -14655,6 +14658,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMentionMessageAsRead(int mid, long channelId, long did) {
+        if (com.yiligram.ui.Ghost.unread(currentAccount, did)) return;
         getMessagesStorage().markMentionMessageAsRead(did, mid, did);
         if (channelId != 0) {
             TLRPC.TL_channels_readMessageContents req = new TLRPC.TL_channels_readMessageContents();
@@ -14782,6 +14786,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
+        if (com.yiligram.ui.Ghost.unread(currentAccount, task.dialogId)) return;
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
             TLRPC.TL_messages_readDiscussion req = new TLRPC.TL_messages_readDiscussion();
             req.msg_id = (int) task.replyId;
@@ -14884,6 +14889,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMentionsAsRead(long dialogId, long topicId) {
+        if (com.yiligram.ui.Ghost.unread(currentAccount, dialogId)) return;
         if (DialogObject.isEncryptedDialog(dialogId) || dialogId == getUserConfig().getClientUserId()) {
             return;
         }
@@ -14898,6 +14904,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markDialogAsRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount) {
+        if (com.yiligram.ui.Ghost.unread(currentAccount, dialogId)) return;
         boolean createReadTask;
 
         if (threadId != 0) {
@@ -19118,6 +19125,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 dialogs_read_outbox_max.put(dialogId, Math.max(value, update.max_id));
             } else if (baseUpdate instanceof TL_update.TL_updateDeleteMessages) {
                 TL_update.TL_updateDeleteMessages update = (TL_update.TL_updateDeleteMessages) baseUpdate;
+                com.yiligram.ui.Ghost.deleted(currentAccount, 0, update.messages);
                 if (deletedMessages == null) {
                     deletedMessages = new LongSparseArray<>();
                 }
@@ -19644,6 +19652,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 dialogs_read_outbox_max.put(dialogId, Math.max(value, update.max_id));
             } else if (baseUpdate instanceof TL_update.TL_updateDeleteChannelMessages) {
                 TL_update.TL_updateDeleteChannelMessages update = (TL_update.TL_updateDeleteChannelMessages) baseUpdate;
+                com.yiligram.ui.Ghost.deleted(currentAccount, update.channel_id, update.messages);
                 if (BuildVars.LOGS_ENABLED) {
                     FileLog.d(baseUpdate + " channelId = " + update.channel_id);
                 }
@@ -22204,6 +22213,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean updateInterfaceWithMessages(long dialogId, ArrayList<MessageObject> messages, int mode) {
+        if (mode == 0) com.yiligram.ui.Ghost.received(currentAccount, dialogId, messages);
         if (messages == null || messages.isEmpty()) {
             return false;
         }

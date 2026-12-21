@@ -1429,7 +1429,8 @@
     <string name="YiliAllDots">Точечный шрифт везде</string>
     <string name="YiliAllDotsInfo">Сообщения, списки и элементы управления. Выключите, чтобы оставить точки только в заголовках.</string>
     <string name="YiliDotMotion">Волна и частицы</string>
-    <string name="YiliNotes">В разделе «Внешний вид → YiliGram 0.5.0» появились десять модулей. Настройте оформление, откройте игры, включите капсулу, кота и локальную статистику. Все модули изначально выключены.</string>
+    <string name="YiliNotes">Убрали раздел 0.5.0. Добавили настройки прочтения и набора, локальный журнал удалённых сообщений и обновили оформление чатов.</string>
+    <string name="YiliGhost">Режим призрака</string>
     <string name="YiliXperiaInfo">Синие панели, бирюзовые акценты и волны в чатах в духе Xperia 2010-х</string>
     <string name="YiliOled">Чёрный фон OLED в тёмной теме</string>
     <string name="YiliInstall">Установить</string>

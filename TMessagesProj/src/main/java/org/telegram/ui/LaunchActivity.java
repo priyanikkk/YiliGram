@@ -731,8 +731,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         checkLayout();
         checkSystemBarColors();
         ExteraConfig.loadConfig();
-        com.yiligram.ui.YiliLab.reload();
-        if (com.yiligram.ui.NothingStyle.active() || com.yiligram.ui.YiliLab.custom()) Theme.refreshThemeColors(true, true);
+        if (com.yiligram.ui.NothingStyle.active()) Theme.refreshThemeColors(true, true);
         handleIntent(getIntent(), false, savedInstanceState != null, false, null, true, true);
         try {
             String os1 = Build.DISPLAY;
@@ -1645,7 +1644,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             selectAnimatedEmojiDialog.dismiss();
             selectAnimatedEmojiDialog = null;
         }
-        com.yiligram.ui.YiliLab.pause(this);
         SharedConfig.appLocked = true;
         if (SecretMediaViewer.hasInstance() && SecretMediaViewer.getInstance().isVisible()) {
             SecretMediaViewer.getInstance().closePhoto(false, false);
@@ -1681,7 +1679,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         SharedConfig.isWaitingForPasscodeEnter = true;
         PasscodeView.PasscodeViewDelegate delegate = view -> {
             SharedConfig.isWaitingForPasscodeEnter = false;
-            com.yiligram.ui.YiliLab.resume(LaunchActivity.this);
             if (passcodeSaveIntent != null) {
                 handleIntent(passcodeSaveIntent, passcodeSaveIntentIsNew, passcodeSaveIntentIsRestore, true, null, false, true);
                 passcodeSaveIntent = null;
@@ -7086,7 +7083,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     protected void onPause() {
-        com.yiligram.ui.YiliLab.pause(this);
         super.onPause();
         isResumed = false;
         WidgetMedia.onAppPaused(true);
@@ -7410,7 +7406,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onResume() {
         super.onResume();
-        com.yiligram.ui.YiliLab.resume(this);
         com.yiligram.ui.YiliBadges.refresh(getApplicationContext());
         WidgetMedia.onAppPaused(false);
         isResumed = true;

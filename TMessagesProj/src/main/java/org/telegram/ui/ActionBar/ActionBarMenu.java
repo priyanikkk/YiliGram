@@ -139,7 +139,7 @@ public class ActionBarMenu extends LinearLayout {
                     menuItem.iconView.setImageDrawable(drawable);
                 }
             } else if (icon != 0) {
-                menuItem.iconView.setImageResource(icon);
+                if (!com.yiligram.ui.StyleIcons.apply(menuItem.iconView, icon)) menuItem.iconView.setImageResource(icon);
             }
             addView(menuItem, index, new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT));
         }

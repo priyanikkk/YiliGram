@@ -47,7 +47,8 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         OTHER_CATEGORY,
         SOURCE_CODE,
         YILI_UPDATES,
-        YILI_BASE;
+        YILI_BASE,
+        GHOST;
 
         val id: Int = ordinal + 1
     }
@@ -74,6 +75,7 @@ class MainPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(PreferenceItem.OTHER_CATEGORY, getString(R.string.LocalOther), R.drawable.msg_fave, linkAlias = "other"))
         items.add(UItem.asShadow())
 
+        items.add(uButton(PreferenceItem.GHOST, getString(R.string.YiliGhost), R.drawable.msg_discussion))
         items.add(uButton(PreferenceItem.YILI_UPDATES, getString(R.string.YiliUpdateCheck), R.drawable.msg_retry))
         items.add(uButton(PreferenceItem.YILI_BASE, getString(R.string.YiliAbout), R.drawable.msg_info, "YiliGram", showDivider = false))
         items.add(UItem.asShadow())
@@ -101,6 +103,7 @@ class MainPreferencesActivity : BasePreferencesActivity() {
                     .setNegativeButton("GitHub") { _, _ -> Browser.openUrl(activity, "https://github.com/exteraSquad/exteraGram") }
                     .create())
             }
+            PreferenceItem.GHOST -> parentActivity?.let { com.yiligram.ui.Ghost.show(it, currentAccount) }
             PreferenceItem.YILI_UPDATES -> (parentActivity as? LaunchActivity)?.checkAppUpdate(true)
             PreferenceItem.SOURCE_CODE -> Browser.openUrl(parentActivity, "https://github.com/priyanikkk/YiliGram")
         }

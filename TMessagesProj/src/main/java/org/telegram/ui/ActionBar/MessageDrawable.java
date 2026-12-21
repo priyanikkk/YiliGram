@@ -182,12 +182,15 @@ public class MessageDrawable extends Drawable {
             return Theme.getColor(key);
         }
         if (resourcesProvider != null) {
-            return resourcesProvider.getColor(key);
+            return com.yiligram.ui.NothingStyle.color(key, resourcesProvider.getColor(key));
         }
         return Theme.getColor(key);
     }
 
     protected int getCurrentColor(int key) {
+        if (com.yiligram.ui.NothingStyle.active() && (key == Theme.key_chat_outBubbleGradient1 ||
+            key == Theme.key_chat_outBubbleGradient2 || key == Theme.key_chat_outBubbleGradient3 ||
+            key == Theme.key_chat_outBubbleGradientAnimated)) return 0;
         if (currentType == TYPE_PREVIEW) {
             return Theme.getColor(key);
         }
@@ -359,7 +362,7 @@ public class MessageDrawable extends Drawable {
         } else if (overrideRounding > 0) {
             newRad = 0;
         } else {
-            newRad = dp(com.yiligram.ui.YiliLab.radius());
+            newRad = dp(com.yiligram.ui.NothingStyle.radius());
         }
         int idx;
         if (isTopNear && isBottomNear) {
@@ -483,7 +486,7 @@ public class MessageDrawable extends Drawable {
         if (gradientShader == null && !isSelected && crossfadeFromDrawable == null) {
             return null;
         }
-        int newRad = dp(com.yiligram.ui.YiliLab.radius());
+        int newRad = dp(com.yiligram.ui.NothingStyle.radius());
         int idx;
         if (isTopNear && isBottomNear) {
             idx = 3;
@@ -631,14 +634,14 @@ public class MessageDrawable extends Drawable {
             rad = overrideRoundRadius;
             nearRad = overrideRoundRadius;
         } else if (overrideRounding > 0) {
-            rad = AndroidUtilities.lerp(dp(com.yiligram.ui.YiliLab.radius()), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
-            nearRad = AndroidUtilities.lerp(dp(Math.min(6, com.yiligram.ui.YiliLab.radius())), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
+            rad = AndroidUtilities.lerp(dp(com.yiligram.ui.NothingStyle.radius()), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
+            nearRad = AndroidUtilities.lerp(dp(Math.min(6, com.yiligram.ui.NothingStyle.radius())), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
         } else if (currentType == TYPE_PREVIEW) {
             rad = dp(6);
             nearRad = dp(6);
         } else {
-            rad = dp(com.yiligram.ui.YiliLab.radius());
-            nearRad = dp(Math.min(6, com.yiligram.ui.YiliLab.radius()));
+            rad = dp(com.yiligram.ui.NothingStyle.radius());
+            nearRad = dp(Math.min(6, com.yiligram.ui.NothingStyle.radius()));
         }
         int smallRad = dp(6);
 
@@ -705,14 +708,14 @@ public class MessageDrawable extends Drawable {
             rad = overrideRoundRadius;
             nearRad = overrideRoundRadius;
         } else if (overrideRounding > 0) {
-            rad = AndroidUtilities.lerp(dp(com.yiligram.ui.YiliLab.radius()), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
-            nearRad = AndroidUtilities.lerp(dp(Math.min(6, com.yiligram.ui.YiliLab.radius())), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
+            rad = AndroidUtilities.lerp(dp(com.yiligram.ui.NothingStyle.radius()), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
+            nearRad = AndroidUtilities.lerp(dp(Math.min(6, com.yiligram.ui.NothingStyle.radius())), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
         } else if (currentType == TYPE_PREVIEW) {
             rad = dp(6);
             nearRad = dp(6);
         } else {
-            rad = dp(com.yiligram.ui.YiliLab.radius());
-            nearRad = dp(Math.min(6, com.yiligram.ui.YiliLab.radius()));
+            rad = dp(com.yiligram.ui.NothingStyle.radius());
+            nearRad = dp(Math.min(6, com.yiligram.ui.NothingStyle.radius()));
         }
         int smallRad = dp(6);
         int top = Math.max(bounds.top, 0);
